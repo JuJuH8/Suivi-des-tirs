@@ -31,6 +31,8 @@ L'app n'a pas de signature payante d'Apple ou de Microsoft. Au premier lancement
 2. Si tu veux continuer, clique sur « Informations complémentaires », puis « Exécuter quand même ». L'app s'installe et s'ouvre.
 3. Windows peut demander d'autoriser l'app sur le réseau. Accepte pour les réseaux privés : c'est par là que le téléphone envoie ses photos.
 
+Pour passer à une version plus récente, installe-la par-dessus l'ancienne : tes données restent. L'app ne cherche pas de mise à jour toute seule, puisqu'elle ne va jamais sur internet.
+
 Chaque version donne l'empreinte SHA-256 de ses fichiers, pour vérifier qu'ils sont intacts.
 
 ## Aux couleurs de ta société

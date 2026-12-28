@@ -39,6 +39,13 @@ mac:
     CFBundleDevelopmentRegion: fr
     CFBundleLocalizations: [fr]
     NSLocalNetworkUsageDescription: Pour recevoir les photos des téléphones reliés, par le Wi-Fi du stand.
+    # L'app n'utilise ni caméra, ni micro, ni Bluetooth de l'ordinateur : elle ne pourra pas les demander
+    NSCameraUsageDescription: null
+    NSMicrophoneUsageDescription: null
+    NSAudioCaptureUsageDescription: null
+    NSBluetoothAlwaysUsageDescription: null
+    NSBluetoothPeripheralUsageDescription: null
+    NSAppTransportSecurity: null
 dmg:
   title: Suivi des tirs
   sign: false
