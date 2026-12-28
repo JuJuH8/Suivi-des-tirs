@@ -1,0 +1,12 @@
+// Lance l'app avec un dossier de données à part et rend { app, fen, erreurs }.
+const { _electron } = require('playwright-core'), path = require('path'), electron = () => process.env.ELECTRON || require('electron');
+exports.ouvrir = async (dossier, o = {}) => {
+  const args = [...(process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : []), '--lang=fr', ...(o.echelle ? [`--force-device-scale-factor=${o.echelle}`] : []), process.env.APP || path.join(__dirname, '..'), '--dossier=' + dossier];
+  const app = await _electron.launch({ executablePath: electron(), args, env: { ...process.env, HTTPS_PROXY: '', HTTP_PROXY: '' }, timeout: 90000, colorScheme: 'no-override' }), erreurs = [];
+  app.process().stderr.on('data', d => { const t = String(d); if (!/dbus|gpu|GPU|vaapi|ozone|Gtk|gl_|angle|SharedImage|viz|sandbox|DevTools|Debugger|nodejs\.org|IMK|CoreText|Secure coding|TSM|representedObject/.test(t)) erreurs.push('principal: ' + t.slice(0, 300)); });
+  const fen = await app.firstWindow(); fen.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') erreurs.push(m.type() + ': ' + m.text().slice(0, 400)); }); fen.on('pageerror', e => erreurs.push('page: ' + (e.stack || e).slice(0, 500)));
+  const taille = (w, h) => app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [w, h]); if (o.w) await taille(o.w, o.h);
+  return { app, fen, erreurs, taille };
+};
+exports.pause = ms => new Promise(r => setTimeout(r, ms));
+let faux = 0; exports.ok = (n, v) => { console.log(v ? 'ok  ' : 'NON ', n); if (!v) { faux++; process.exitCode = 1; } }; exports.faux = () => faux;

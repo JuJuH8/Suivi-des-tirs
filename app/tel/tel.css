@@ -1,0 +1,32 @@
+/* La page du téléphone. L'arche du haut reprend les deux couleurs de la société. */
+#app{min-height:100dvh;padding:calc(48px + env(safe-area-inset-top,0px)) 16px calc(26px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto}
+body::before{content:"";position:fixed;z-index:5;left:0;right:0;top:0;height:calc(12px + env(safe-area-inset-top,0px));background:var(--marque)}
+.arche{position:absolute;left:0;right:0;top:calc(12px + env(safe-area-inset-top,0px));height:36px;pointer-events:none;background:radial-gradient(ellipse 74% 36px at 50% 100%,transparent 70%,var(--marque2) 70.8% 84%,var(--marque) 84.8%)}
+.attend{padding-top:26vh;text-align:center;color:var(--encre2)}
+.stand{display:flex;align-items:center;gap:14px;margin:6px 0 18px}.etat{margin-top:5px;color:var(--encre2);line-height:1.3}
+.prise{display:block;position:relative;width:min(296px,80vw);margin:0 auto 20px;border-radius:50%;cursor:pointer;transition:transform .12s ease-out}
+.prise svg{width:100%;height:auto}.prise:active{transform:scale(.97)}.prise:focus-within{outline-offset:4px}
+.prise+.btn{position:relative}
+h3{margin:26px 0 8px}.motif{margin:8px 0 18px;color:var(--encre2)}
+.alerte{background:var(--signal);color:var(--sursignal);box-shadow:inset 0 0 0 1.5px var(--sursignal);margin-bottom:18px}
+.coupe-liaison{position:sticky;top:calc(12px + env(safe-area-inset-top,0px));z-index:6;margin:0 -16px 14px;padding:10px 16px;background:var(--signal);color:var(--sursignal);font-weight:700;line-height:1.3}
+.recents{border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1.5px var(--contour)}
+.recents button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px;border-top:1px solid var(--filet)}.recents button:first-child{border-top:0}
+.recents b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recents small{flex:none;color:var(--encre2)}
+.seul{display:grid;justify-items:center;gap:16px;text-align:center;padding:5vh 4px 0}
+.photo{position:relative;border-radius:var(--r);overflow:hidden;background:var(--nuit)}
+.photo img{width:100%;max-height:56vh;object-fit:contain}.photo svg{position:absolute;inset:0;width:100%;height:100%}
+.photo polygon{fill:none;stroke:var(--vif);vector-effect:non-scaling-stroke;stroke-width:4;stroke-linejoin:round;animation:trace .4s ease-out both}
+@keyframes trace{from{opacity:0}to{opacity:1}}
+.etapes{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:9px}.etapes li{display:flex;gap:10px;align-items:center;color:var(--encre2)}.etapes li.fait{color:var(--encre)}
+.etapes i{width:20px;height:20px;border-radius:10px;flex:none;box-shadow:inset 0 0 0 1.5px var(--encre2);display:grid;place-items:center}.etapes .fait i{background:#14783a;box-shadow:none;color:#fff}
+.etapes .court i{box-shadow:inset 0 0 0 5px var(--vif);animation:bat .8s ease-in-out infinite alternate}@keyframes bat{to{opacity:.35}}
+/* La feuille lue : couleur du papier et trait franc */
+.lue{border-radius:var(--r);overflow:hidden;background:var(--papier);box-shadow:0 0 0 1.5px var(--contour)}.lue.c9{background:var(--papier9)}
+.lue .bandeau{padding:12px 16px;background:var(--encre);color:var(--fond);font-weight:700}.lue .attention{background:var(--signal);color:var(--sursignal)}
+.lue .bloc{padding:16px}.lue .bloc+.bloc{border-top:1.5px solid var(--contour)}
+.coupe{display:block;width:100%;border-radius:var(--r2);background:#fefefe;box-shadow:0 0 0 1px var(--filet)}
+.lue .btn{margin-top:16px;position:relative}.lue .bloc .lien{margin-top:6px}
+.duo{display:grid;grid-template-columns:auto auto auto;justify-content:start;align-items:center;gap:10px;margin-top:14px}.duo>i{color:var(--juste)}
+.duo figure{margin:0;display:flex;align-items:center;gap:8px}.duo img{height:66px;width:auto;border-radius:var(--r2);box-shadow:0 0 0 1px var(--contour)}
+.duo figcaption{font-size:14px;line-height:1.3;color:var(--encre2)}.duo figcaption b{display:block;color:var(--encre)}

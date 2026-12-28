@@ -1,0 +1,6 @@
+node_modules/
+sortie/
+essais/vues/
+app/societe-fournie/
+.DS_Store
+*.log

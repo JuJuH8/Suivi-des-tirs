@@ -1,0 +1,89 @@
+<img src="docs/icone.png" width="96" alt="">
+
+# Suivi des tirs
+
+Une app Mac et Windows pour les sociétés de tir suisses, pendant les tirs obligatoires et le tir en campagne. Le téléphone photographie la feuille de stand, l'ordinateur lit le nom et chaque coup, et l'app tient le compte des cartouches et des ventes.
+
+Tout se passe au stand : aucune connexion à internet, aucune IA, aucun compte à créer.
+
+![Un tir : la feuille d'avant, celle d'après, et ce qui a été lu](docs/sans-logo-2.webp)
+
+## Télécharger
+
+Les deux installateurs sont sur la page de la **[dernière version](https://github.com/JuJuH8/Suivi-des-tirs/releases/latest)**.
+
+| Ordinateur | Fichier | Il faut |
+| --- | --- | --- |
+| Mac | `Suivi-des-tirs-…-Mac.dmg` | macOS 13 ou plus récent, puce Apple ou Intel |
+| Windows | `Suivi-des-tirs-…-Windows.exe` | Windows 10 ou 11, 64 bits |
+
+L'app n'a pas de signature payante d'Apple ou de Microsoft. Au premier lancement, le système te prévient donc qu'il ne la connaît pas.
+
+**Sur Mac**
+
+1. Ouvre le fichier `.dmg` et glisse l'app dans Applications.
+2. Ouvre l'app. macOS refuse une première fois.
+3. Si tu veux l'autoriser, va dans Réglages Système > Confidentialité et sécurité, puis choisis « Ouvrir quand même ».
+
+**Sous Windows**
+
+1. Ouvre le fichier `.exe`. Windows affiche « Windows a protégé votre ordinateur ».
+2. Si tu veux continuer, clique sur « Informations complémentaires », puis « Exécuter quand même ». L'app s'installe et s'ouvre.
+3. Windows peut demander d'autoriser l'app sur le réseau. Accepte pour les réseaux privés : c'est par là que le téléphone envoie ses photos.
+
+Chaque version donne l'empreinte SHA-256 de ses fichiers, pour vérifier qu'ils sont intacts.
+
+## Aux couleurs de ta société
+
+Au premier lancement, donne le nom et le logo de ta société. L'app en tire ses couleurs, sur l'ordinateur comme sur le téléphone, et tu peux en choisir d'autres parmi celles du logo. Sans logo, elle reste dans son style sombre. Tout se change ensuite dans les réglages.
+
+![Premier lancement avec un logo](docs/avec-logo-1.webp)
+
+## Pendant les tirs
+
+1. Clique sur « Relier un téléphone » et vise le code avec l'appareil photo. Le téléphone et l'ordinateur doivent être sur le même Wi-Fi, ou l'ordinateur sur le partage de connexion du téléphone. Il n'y a rien à installer sur le téléphone.
+2. Photographie la feuille avant le tir, puis après. L'app relie les deux et montre chaque coup.
+3. Note les coups d'essai vendus et le paiement, sur le téléphone ou sur l'ordinateur.
+
+![La page du téléphone](docs/telephone.webp)
+
+Pour essayer sans feuille, clique sur « Essayer avec des feuilles inventées ».
+
+## Ce que l'app lit
+
+- La feuille de stand 300 m pour cibles électroniques (formulaire 27.005) : grade, nom, date de naissance et numéro AVS de l'étiquette, coups, sous-totaux, total et arme cochée.
+- L'arme donne la munition : GP90 pour le F ass 90, GP11 pour le F ass 57 et le mousqueton.
+- Un nom écrit à la main n'est pas deviné. L'app garde son image et propose la feuille d'avant qui lui ressemble le plus.
+
+**Limites connues**
+
+- La lecture des coups a été réglée sur l'impression d'un seul stand. Si le tien imprime autrement, l'app demande de vérifier ou de saisir le total.
+- La feuille au pistolet 25 m n'a pas encore été essayée avec de vraies photos.
+- Quand l'app doute, elle l'écrit « à vérifier ». Un coup d'œil reste utile avant de rendre un rapport.
+
+## Tes données
+
+- Tout reste dans un dossier de l'ordinateur : « Réglages », puis « Montrer le dossier des données ».
+- Les photos passent par le Wi-Fi, chiffrées avec la clé du code affiché à l'écran. Ce code change chaque jour.
+- Le dossier contient des noms et des numéros AVS, sans chiffrement. Protège l'ordinateur par un mot de passe et supprime les séances dont la société n'a plus besoin.
+- Désinstaller l'app n'efface pas ce dossier.
+
+## Comment ça marche, sans IA
+
+Le code carré de l'étiquette donne le numéro AVS. Les lettres sont comparées à des modèles de formes, avec le moteur d'origine de Tesseract. Chaque coup est comparé aux dix chiffres de l'imprimante, puis contrôlé : les sous-totaux et le total doivent tomber juste. Aucun réseau de neurones, aucun service en ligne.
+
+## Pour développer
+
+```bash
+npm ci
+npm start          # ouvre l'app
+npm run essais     # couleurs, liaison, parcours complet
+npm run mac        # fabrique le .dmg, sur un Mac
+npm run windows    # fabrique le .exe, sous Windows
+```
+
+À chaque envoi, GitHub refait les essais sur un Mac et un Windows, fabrique les installateurs, les installe et essaie l'app installée. Une nouvelle version dans `package.json` est publiée quand tout est juste.
+
+Les composants libres utilisés sont dans [LICENCES.txt](app/vendor/LICENCES.txt). Les feuilles et les personnes montrées ici sont inventées.
+
+Projet indépendant, sans lien avec l'armée suisse ni avec la Fédération sportive suisse de tir.

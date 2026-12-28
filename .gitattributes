@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.heic binary
+*.wasm binary
+*.woff2 binary
+*.ico binary
+*.icns binary
+app/vendor/** linguist-vendored
+app/moteur/lettres.js linguist-vendored -diff
+app/moteur/npa.js linguist-vendored -diff

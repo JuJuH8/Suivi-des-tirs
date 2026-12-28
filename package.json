@@ -1,0 +1,25 @@
+{
+  "name": "suivi-des-tirs",
+  "productName": "Suivi des tirs",
+  "version": "1.0.0-essai.1",
+  "description": "Lecture des feuilles de stand, séances, munitions et ventes d'une société de tir suisse. Sans internet, sans IA.",
+  "homepage": "https://github.com/JuJuH8/Suivi-des-tirs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JuJuH8/Suivi-des-tirs.git"
+  },
+  "author": "JuJuH8",
+  "private": true,
+  "main": "app/principal.js",
+  "scripts": {
+    "start": "electron .",
+    "essais": "node essais/tout.js",
+    "mac": "install-electron --no && electron-builder --mac --publish never",
+    "windows": "install-electron --no && electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
+  }
+}

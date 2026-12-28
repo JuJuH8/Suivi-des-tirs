@@ -1,0 +1,111 @@
+# À chaque envoi du code : essais complets sur un vrai Mac et un vrai Windows, fabrication des installateurs,
+# installation, puis essai de l'app installée. Sur la branche principale, une nouvelle version est ensuite publiée.
+name: Installateurs
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: installateurs-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: Mac
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx install-electron --no
+      - run: npx playwright-core install webkit
+      - name: Essais
+        run: npm run essais
+        env: { TELEPHONE: webkit, VUES: "${{ github.workspace }}/vues/essais" }
+      - name: Fabriquer
+        run: npm run mac
+      - name: Contrôler la signature et les deux processeurs
+        run: |
+          codesign --verify --deep --strict --verbose=2 "sortie/mac-universal/Suivi des tirs.app"
+          codesign -dv "sortie/mac-universal/Suivi des tirs.app" 2>&1 | grep -E 'Identifier|Signature|Runtime' || true
+          lipo -archs "sortie/mac-universal/Suivi des tirs.app/Contents/MacOS/Suivi des tirs"
+          plutil -p "sortie/mac-universal/Suivi des tirs.app/Contents/Info.plist" | grep -E 'Version|Usage|Language|Region|Localiz'
+      - name: Installer depuis l'image disque
+        run: |
+          hdiutil attach sortie/*.dmg -mountpoint /tmp/image -nobrowse
+          ls -la /tmp/image
+          cp -R "/tmp/image/Suivi des tirs.app" /Applications/
+          hdiutil detach /tmp/image
+      - name: Essayer l'app installée
+        run: node essais/installee.js "/Applications/Suivi des tirs.app/Contents/MacOS/Suivi des tirs" "screencapture -x '{}'"
+        env: { VUES: "${{ github.workspace }}/vues/installee" }
+      - uses: actions/upload-artifact@v7
+        with: { name: installateur-mac, path: sortie/*.dmg, if-no-files-found: error, compression-level: 0 }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: vues-mac, path: vues, if-no-files-found: ignore, retention-days: 7 }
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx install-electron --no
+      - name: Essais
+        run: npm run essais
+        env: { VUES: "${{ github.workspace }}/vues/essais" }
+      - name: Fabriquer
+        run: npm run windows
+      - name: Installer
+        shell: pwsh
+        run: |
+          $f = Get-ChildItem sortie/*Windows.exe; Write-Host $f.Name ('{0:N0} Mo' -f ($f.Length / 1MB))
+          Start-Process -Wait -FilePath $f.FullName -ArgumentList '/S'
+          $e = "$env:LOCALAPPDATA\Programs\suivi-des-tirs\Suivi des tirs.exe"; if (-not (Test-Path $e)) { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1; throw 'app absente' }
+          (Get-Item $e).VersionInfo | Format-List ProductName, FileDescription, ProductVersion
+          Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter 'Suivi*' ; Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter 'Suivi*'
+      - name: Essayer l'app installée
+        shell: pwsh
+        run: node essais/installee.js "$env:LOCALAPPDATA\Programs\suivi-des-tirs\Suivi des tirs.exe" "powershell -NoProfile -ExecutionPolicy Bypass -File essais/ecran.ps1 `"{}`""
+        env: { VUES: "${{ github.workspace }}/vues/installee" }
+      - name: Désinstaller, les données restent
+        shell: pwsh
+        run: |
+          Start-Process -Wait -FilePath "$env:LOCALAPPDATA\Programs\suivi-des-tirs\Uninstall Suivi des tirs.exe" -ArgumentList '/S'; Start-Sleep 8
+          if (Test-Path "$env:LOCALAPPDATA\Programs\suivi-des-tirs\Suivi des tirs.exe") { throw 'app encore là' }
+          if (-not (Test-Path "$env:APPDATA\Suivi des tirs\Donnees\ventes.json")) { throw 'données perdues' }; Write-Host 'app retirée, données gardées'
+      - uses: actions/upload-artifact@v7
+        with: { name: installateur-windows, path: sortie/*Windows.exe, if-no-files-found: error, compression-level: 0 }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: vues-windows, path: vues, if-no-files-found: ignore, retention-days: 7 }
+
+  publier:
+    name: Publier
+    needs: [mac, windows]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: installateur-*, merge-multiple: true, path: fichiers }
+      - name: Publier la version si elle est nouvelle
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          V=$(node -p "require('./package.json').version")
+          case "$V" in *-*) echo "Version d'essai $V : rien à publier."; exit 0;; esac
+          if gh release view "v$V" >/dev/null 2>&1; then echo "La version $V est déjà publiée."; exit 0; fi
+          ls -la fichiers; (cd fichiers && sha256sum *) | tee empreintes.txt
+          awk -v v="## $V" '$0 == v {d = 1; next} /^## / {d = 0} d' NOUVEAUTES.md > notes.md
+          { echo; echo "Empreintes SHA-256 :"; echo '```'; cat empreintes.txt; echo '```'; } >> notes.md
+          gh release create "v$V" fichiers/* --target "$GITHUB_SHA" --title "Suivi des tirs $V" --notes-file notes.md

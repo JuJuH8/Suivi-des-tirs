@@ -1,0 +1,58 @@
+# Fabrique les installateurs. Sur un Mac : npm run mac. Sous Windows : npm run windows.
+appId: io.github.jujuh8.suivi-des-tirs
+productName: Suivi des tirs
+copyright: Suivi des tirs
+directories:
+  output: sortie
+  buildResources: fabrique
+files:
+  - app/**/*
+  - package.json
+electronLanguages: [fr, en, de, it]
+extraResources:
+  - from: app/vendor/LICENCES.txt
+    to: licences/LICENCES.txt
+  - from: app/vendor/LICENCE-libheif.txt
+    to: licences/LICENCE-libheif.txt
+  - from: node_modules/electron/dist/LICENSES.chromium.html
+    to: licences/LICENSES.chromium.html
+# L'app ne peut pas servir de Node, ni être lancée avec des options étrangères
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+mac:
+  target:
+    - target: dmg
+      arch: [universal]
+  category: public.app-category.utilities
+  icon: fabrique/icon.icns
+  minimumSystemVersion: "13.0"
+  # Signature locale : elle suffit à macOS pour lancer l'app, mais ce n'est pas une signature de développeur Apple
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  notarize: false
+  artifactName: Suivi-des-tirs-${version}-Mac.${ext}
+  extendInfo:
+    CFBundleDevelopmentRegion: fr
+    CFBundleLocalizations: [fr]
+    NSLocalNetworkUsageDescription: Pour recevoir les photos des téléphones reliés, par le Wi-Fi du stand.
+dmg:
+  title: Suivi des tirs
+  sign: false
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: fabrique/icon.ico
+  artifactName: Suivi-des-tirs-${version}-Windows.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  language: "1036"
+  installerLanguages: [fr_FR]
+  shortcutName: Suivi des tirs
+  createDesktopShortcut: true
+  deleteAppDataOnUninstall: false
