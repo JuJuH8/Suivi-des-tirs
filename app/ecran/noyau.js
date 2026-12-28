@@ -5,7 +5,7 @@ const { html } = htmPreact, M = self.Moteur, T = self.Tell, { PRIX, PRIX_LIBRE, 
 const CHAMPS = ['avs', 'grade', 'nom', 'prenom', 'naissance', 'rue', 'lieu'], PARTIES = ['to', 'tc'];
 const ARMES = { fass90: 'F ass 90', fass57: 'F ass 57', mousqueton: 'Mousqueton' }, CALIBRES = ['GP90', 'GP11', '9mm'];
 
-const E = { lieu: { ecran: 'accueil' }, relier: false, moteur: { etat: 'charge', part: 0 }, tels: [], reseau: { url: '', adresses: [] }, seances: [], fiches: [], ventes: [], active: null, neuve: null, volet: null, avis: null, vif: null, cherche: '', reste: 0, rates: [], depose: false, disque: false, forcee: null, bienvenue: !!(self.SOCIETE && SOCIETE.neuve), tarif: { tir: PRIX, libre: PRIX_LIBRE } };
+const E = { lieu: { ecran: 'accueil' }, relier: false, moteur: { etat: 'charge', part: 0 }, tels: [], reseau: { url: '', adresses: [] }, seances: [], fiches: [], ventes: [], active: null, neuve: null, volet: null, avis: null, vif: null, cherche: '', reste: 0, rates: [], depose: false, disque: false, forcee: null, sauvegarde: { dossier: null, dernier: 0, faute: '' }, bienvenue: !!(self.SOCIETE && SOCIETE.neuve), tarif: { tir: PRIX, libre: PRIX_LIBRE } };
 const maj = p => { Object.assign(E, p); T.dessiner(); };
 
 /* ---------- Une feuille, un tir ---------- */
@@ -36,7 +36,7 @@ function bilan(s) {
   return { tirs: L.length, personnes: new Set(R.filter(f => !f.rep).map(f => f.avs.sur && f.avs.v ? f.avs.v : f.id)).size, rep: R.filter(f => f.rep).length, c, cartouches: somme(R, cartouches), cash: p('cash'), twint: p('twint'), offert: p('offert'), du: p(''), essais: somme(R, f => f.essais),
     aRelier: L.length - R.length, attend: R.filter(attend).length, doutes: R.filter(f => doutes(f).length).length, aVoir: R.filter(f => paire(f) && !f.verifie).length };
 }
-let n0 = 0; const neuf = p => p + Date.now().toString(36) + (n0++ % 1296).toString(36).padStart(2, '0');
+let n0 = 0; const neuf = p => p + Date.now().toString(36) + (n0++ % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 46656).toString(36).padStart(3, '0'); // deux ordinateurs ne donnent jamais le même nom
 /* La séance qui reçoit les photos. La première photo en ouvre une si besoin : au guichet, rien ne doit bloquer.
    Une séance d'un autre jour ne reçoit que si on l'a demandé aujourd'hui. */
 function seanceOuverte() {
@@ -239,12 +239,15 @@ const motif = f => meme(f) && !choixDe(f).liste.some(x => x.papier) ? `Une feuil
 /* ---------- Sur le disque ---------- */
 /* Une séance = un fichier. Les images et l'encre sont à côté ; ici, seulement ce qui peut changer. */
 const Z = z => z && [z.x0, z.y0, z.x1, z.y1].map(v => Math.round(v * 10) / 10).concat(z.pente ? [Math.round(z.pente * 1e4) / 1e4] : []), dZ = z => z && { x0: z[0], y0: z[1], x1: z[2], y1: z[3], ...(z[4] ? { pente: z[4] } : {}) };
+/* L'heure du dernier changement de chaque ligne, « m » : entre deux copies, on sait laquelle est la plus récente. */
+const connus = new Map(), brut = x => JSON.stringify({ ...x, m: undefined });
+function dater(o, x) { const t = brut(x), a = connus.get(o.id); if (a !== t) { if (!muet && (a !== undefined || !o.m)) o.m = Date.now(); connus.set(o.id, t); } return o.m ? `${t.slice(0, -1)},"m":${o.m}}` : t; }
 function plier(s) {
   const vues = {}, V = v => { if (!v) return null; vues[v.cle] = { ...v, zones: v.zones.map(([k, z]) => [k, Z(z)]) }; return v.cle; };
   const champ = c => ({ ...c, z: Z(c.z), page: V(c.page) }), prog = q => ({ ...q, z: Z(q.z), zs: q.zs && q.zs.map(Z), page: V(q.page) }), champs = f => Object.fromEntries(CHAMPS.map(k => [k, champ(f[k])]));
   const avant = a => a && { ...a, to: prog(a.to), tc: prog(a.tc), fin: V(a.fin), suite: a.suite && fiche(a.suite), avant: avant(a.avant), champs: champs(a.champs) };
   const fiche = f => ({ ...f, ...champs(f), to: prog(f.to), tc: prog(f.tc), debut: V(f.debut), fin: V(f.fin), suite: f.suite && fiche(f.suite), avant: avant(f.avant), empreinte: undefined, choix: undefined });
-  const fiches = E.fiches.filter(f => f.seance === s.id).map(fiche); return JSON.stringify({ v: 1, seance: s, fiches, vues });
+  const fiches = E.fiches.filter(f => f.seance === s.id).map(f => dater(f, fiche(f))); return `{"v":1,"seance":${dater(s, s)},"fiches":[${fiches.join()}],"vues":${JSON.stringify(vues)}}`;
 }
 function deplier(d) {
   const vues = Object.fromEntries(Object.entries(d.vues || {}).map(([k, v]) => [k, { ...v, zones: v.zones.map(([k, z]) => [k, dZ(z)]) }])), V = k => k ? vues[k] || null : null;
@@ -259,20 +262,23 @@ function enregistrer() {
   const poser = (nom, t) => { if (ecrits.get(nom) === t) return; ecrits.set(nom, t); P.push(pont.ecrire(nom, t).then(() => { if (E.disque) maj({ disque: false }); }, () => { ecrits.delete(nom); if (!E.disque) maj({ disque: true }); })); };
   for (const s of E.seances) poser(`seances/${s.id}.json`, plier(s));
   for (const nom of [...ecrits.keys()]) { const m = /^seances\/(.+)\.json$/.exec(nom); if (m && !seance(m[1])) { ecrits.delete(nom); P.push(pont.effacer(m[1])); } }
-  poser('ventes.json', JSON.stringify({ v: 1, ventes: E.ventes })); poser('reglages.json', JSON.stringify({ v: 1, active: E.active, tarif: E.tarif })); return Promise.all(P);
+  poser('ventes.json', `{"v":1,"ventes":[${E.ventes.map(v => dater(v, v)).join()}]}`); poser('reglages.json', JSON.stringify({ v: 1, active: E.active, tarif: E.tarif })); return Promise.all(P);
 }
+const sourdine = f => { muet = true; try { f(); } finally { muet = false; } };
 const noter = () => { if (!bientot && !muet) bientot = setTimeout(enregistrer, 350); };
 /* L'encre des noms écrits à la main sert à relier : on la relit pour les feuilles qui attendent encore. */
 async function relireEncre(f) { if (f.empreinte || !f.encre || !(f.debut || f.fin)) return; try { const r = await fetch(`stand://app/photos/${(f.debut || f.fin).seance}/${f.encre}.enc`); if (r.ok) { f.empreinte = { w: 320, h: 104, d: new Uint8Array(await r.arrayBuffer()) }; f.choix = null; } } catch (e) { /* l'encre manque : on choisira à la main */ } }
+/* Les photos dont une ligne a besoin, feuilles déjà reliées comprises */
+function clesDe(f, G) { if (!f) return; for (const v of [f.debut, f.fin]) if (v) G.add(v.seance + '/' + v.cle); if (f.encre && (f.debut || f.fin)) G.add((f.debut || f.fin).seance + '/' + f.encre); clesDe(f.suite, G); for (let a = f.avant; a; a = a.avant) { if (a.fin) G.add(a.fin.seance + '/' + a.fin.cle); clesDe(a.suite, G); } }
 async function charger() {
   const d = await pont.charger(); for (const s of d.seances) try { const x = deplier(s); E.seances.push(x.seance); E.fiches.push(...x.fiches); } catch (e) { d.alertes.push(`Une séance ne se relit pas : ${e.message}`); }
   E.ventes = d.ventes ? d.ventes.ventes : []; if (d.reglages && d.reglages.tarif) E.tarif = { ...E.tarif, ...d.reglages.tarif }; const a = d.reglages && seance(d.reglages.active); E.active = a && a.date === jourISO() ? a.id : null;
-  const G = new Set(), voir = f => { if (!f) return; for (const v of [f.debut, f.fin]) if (v) G.add(v.seance + '/' + v.cle); if (f.encre && (f.debut || f.fin)) G.add((f.debut || f.fin).seance + '/' + f.encre); voir(f.suite); let a = f.avant; while (a) { if (a.fin) G.add(a.fin.seance + '/' + a.fin.cle); voir(a.suite); a = a.avant; } }; E.fiches.forEach(voir);
+  const G = new Set(); for (const f of E.fiches) clesDe(f, G); E.seances.forEach(plier); E.ventes.forEach(v => dater(v, v)); // les heures de changement restent celles du disque
   if (!d.alertes.length) pont.menage([...G]).catch(() => {}); // rien n'est effacé si une liste s'est mal relue
   await Promise.all(E.fiches.filter(f => attend(f) || f.aRelier).map(relireEncre)); muet = false;
   if (d.alertes.length) avis(`Données : ${d.alertes[0]}`, 'Fermer', () => {});
 }
 
 Object.assign(T, { E, M, pont, maj, CHAMPS, PARTIES, ARMES, CALIBRES, vierge, lues, attend, cartouches, vendues, prix, prixDe, prixVente, nomDe, cle, doutes, quoi, paire, ficheDe, seance, titreSeance, groupes, ordre, bilan, neuf, seanceOuverte,
-  aller, arriver, ou, avis, image, Extrait, lire, demarrer, delier, choisir, nouvelle, versDepart, choixDe, comparer, changer, programmer, verdict, motif, meme, relireEncre, charger, enregistrer, noter });
+  aller, arriver, ou, avis, image, Extrait, lire, demarrer, delier, choisir, nouvelle, versDepart, choixDe, comparer, changer, programmer, verdict, motif, meme, relireEncre, charger, enregistrer, noter, plier, deplier, dater, brut, connus, clesDe, sourdine });
 })();

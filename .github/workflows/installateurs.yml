@@ -5,6 +5,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      fois: { description: Combien de fois un Mac a déjà été demandé, default: "1" }
 concurrency:
   group: installateurs-${{ github.ref }}
   cancel-in-progress: true
@@ -16,12 +18,14 @@ jobs:
     name: Mac (${{ matrix.machine }})
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
+    continue-on-error: true # le dernier travail fait le point : un seul Mac libre suffit, un essai en faute arrête tout
     strategy:
       fail-fast: false
       matrix:
-        machine: [macos-26, macos-15, macos-15-intel]
+        machine: [macos-26, macos-15, macos-26-intel, macos-15-intel]
     steps:
       - uses: actions/checkout@v7
+      - run: mkdir -p vues && sw_vers > vues/machine.txt
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
@@ -95,21 +99,46 @@ jobs:
   publier:
     name: Publier
     needs: [mac, windows]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { pattern: installateur-*, merge-multiple: true, path: fichiers }
+        with: { path: recu }
+      # Un ordinateur qui a commencé laisse ses vues ; s'il a tout réussi, il laisse aussi son installateur
+      - name: Faire le point
+        id: point
+        run: |
+          ls recu; etat=personne; faute=0
+          for v in recu/vues-mac-*; do
+            [ -d "$v" ] || continue; m=${v#recu/vues-mac-}
+            if [ -d "recu/installateur-mac-$m" ]; then etat=bon; else echo "::error::Essais en faute sur $m"; faute=1; fi
+          done
+          [ -d recu/installateur-windows ] || { echo "::error::Essais en faute sous Windows"; faute=1; }
+          if [ $etat = personne ]; then echo "::warning::GitHub n'avait aucun Mac libre"; fi
+          echo "etat=$etat" >> "$GITHUB_OUTPUT"; exit $faute
       - name: Publier la version si elle est nouvelle
+        if: steps.point.outputs.etat == 'bon' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          V=$(node -p "require('./package.json').version")
-          case "$V" in *-*) echo "Version d'essai $V : rien à publier."; exit 0;; esac
+          mkdir fichiers; for m in macos-26 macos-15 macos-26-intel macos-15-intel; do if [ -d "recu/installateur-mac-$m" ]; then cp recu/installateur-mac-$m/*.dmg fichiers/; echo "Mac : fabriqué sur $m"; break; fi; done; cp recu/installateur-windows/*.exe fichiers/
+          V=$(node -p "require('./package.json').version"); ls -la fichiers; (cd fichiers && sha256sum *) | tee empreintes.txt
+          case "$V" in
+            *-*) # version d'essai : un brouillon, visible seulement par les responsables du dépôt
+              (cd recu && zip -q -r ../fichiers/vues.zip vues-*); gh release delete "v$V" --yes 2>/dev/null || true
+              gh release create "v$V" fichiers/* --draft --target "$GITHUB_SHA" --title "Essai $V" --notes "Fichiers d'essai, à ne pas distribuer."; exit 0;;
+          esac
           if gh release view "v$V" >/dev/null 2>&1; then echo "La version $V est déjà publiée."; exit 0; fi
-          ls -la fichiers; (cd fichiers && sha256sum *) | tee empreintes.txt
           awk -v v="## $V" '$0 == v {d = 1; next} /^## / {d = 0} d' NOUVEAUTES.md > notes.md
           { echo; echo "Empreintes SHA-256 :"; echo '```'; cat empreintes.txt; echo '```'; } >> notes.md
           gh release create "v$V" fichiers/* --target "$GITHUB_SHA" --title "Suivi des tirs $V" --notes-file notes.md
+      # Quand GitHub n'a pas de Mac libre, on redemande un peu plus tard, vingt fois au plus
+      - name: Redemander un Mac plus tard
+        if: steps.point.outputs.etat == 'personne' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env: { GH_TOKEN: "${{ github.token }}", FOIS: "${{ inputs.fois || '1' }}" }
+        run: |
+          if [ "$FOIS" -ge 20 ]; then echo "::error::Toujours aucun Mac libre après $FOIS demandes"; exit 1; fi
+          sleep 600; gh workflow run installateurs.yml -R "$GITHUB_REPOSITORY" --ref main -f fois=$((FOIS + 1))

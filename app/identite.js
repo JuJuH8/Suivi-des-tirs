@@ -24,7 +24,7 @@ module.exports = function identite({ dossier, fournie, defaut, ordi, version }) 
   /* fichiers : les images d'un nouveau logo ; sans elles, le logo en place reste. */
   async function enregistrer(s, fichiers) {
     s = propre(s); await fs.mkdir(dossier, { recursive: true });
-    if (s.logo && fichiers) for (const [n, k] of Object.entries(IMAGES)) images.set(n, Buffer.from(fichiers[k]));
+    if (s.logo && fichiers) { if (!Object.values(IMAGES).every(k => fichiers[k] && fichiers[k].length)) throw new Error('logo incomplet'); for (const [n, k] of Object.entries(IMAGES)) images.set(n, Buffer.from(fichiers[k])); }
     if (s.logo && images.size < 3) throw new Error('logo incomplet'); if (!s.logo) images.clear();
     for (const [n, o] of images) await fs.writeFile(path.join(dossier, n), o); const t = path.join(dossier, 'societe.json.nouveau'); await fs.writeFile(t, JSON.stringify(s, null, 1)); await fs.rename(t, path.join(dossier, 'societe.json'));
     S = s; neuve = false; serie = Date.now(); return publique('');

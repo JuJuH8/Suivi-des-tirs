@@ -10,7 +10,7 @@ html,body{height:100%;overflow:hidden}#app{height:100%;display:flex;flex-directi
 .chemin{flex:1;display:flex;align-items:center;gap:7px;font-size:16px;white-space:nowrap}b.chemin{font-size:19px;font-family:var(--titres);overflow:hidden;text-overflow:ellipsis}
 .chemin button{display:flex;align-items:center;gap:7px;flex:none;min-height:40px;font-weight:700;text-decoration:underline transparent;text-underline-offset:4px;text-decoration-thickness:1.5px}.chemin button:hover{text-decoration-color:currentColor}
 .chemin b[aria-current]{overflow:hidden;text-overflow:ellipsis;font-weight:400}
-.lie{flex:none;min-height:40px;padding:0 13px;border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--contour);font-size:15px;font-weight:700;white-space:nowrap}
+.lie,.donnees-bouton{flex:none;min-height:40px;padding:0 13px;border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--contour);font-size:15px;font-weight:700;white-space:nowrap}
 .travail{display:flex;align-items:center;gap:9px;font-size:15px;color:var(--encre2);white-space:nowrap}.travail i{width:12px;height:12px;border-radius:6px;background:var(--vif);animation:bat .8s ease-in-out infinite alternate}@keyframes bat{to{opacity:.3}}
 .panne{flex:none;display:flex;align-items:center;gap:10px;padding:9px 18px;background:var(--signal);color:var(--sursignal);font-weight:700}.panne span{flex:1}.panne button{min-height:36px;padding:0 12px;border-radius:var(--r);box-shadow:inset 0 0 0 1.5px var(--sursignal);font-weight:700}
 .corps{flex:1;overflow:auto;container-type:inline-size;padding:20px 22px 34px}
@@ -26,7 +26,7 @@ html,body{height:100%;overflow:hidden}#app{height:100%;display:flex;flex-directi
 .ligne>svg{color:var(--encre2)}.qui{flex:1}.qui b{display:block;line-height:1.28}.qui small{display:block;margin-top:2px}
 .fin{display:grid;gap:3px;justify-items:end;flex:none;text-align:right}.fin small{display:inline-flex;align-items:center;gap:5px}.fin .juste{font-weight:700}
 .qui .note{color:var(--encre);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-.jour{width:42px;flex:none;text-align:center;line-height:1.05}.jour b{display:block;font-size:23px;letter-spacing:-.02em}.jour small{line-height:1.2}
+.jour{width:42px;flex:none;text-align:center;line-height:1.05}.jour b{display:block;font-size:23px;letter-spacing:-.02em}.jour small{display:block;line-height:1.2}
 .caisse{padding:14px 16px 13px}.caisse .signal{margin-left:4px}.caisse+.ligne{border-top:1.5px solid var(--contour)}
 .ligne:focus-visible,.rang:focus-visible{outline-offset:-3px}
 .ligne:hover,.rang:hover{background:color-mix(in srgb,var(--encre) 5%,transparent)}
@@ -120,9 +120,19 @@ dialog:has(.volet-fin){scroll-padding-block:60px 156px}.deux{display:flex;align-
 .couleurs{display:grid;gap:14px}.couleurs legend{margin-bottom:10px}.teintes{display:flex;align-items:center;gap:12px}.teintes>span{width:82px;flex:none}.teintes>div{display:flex;flex-wrap:wrap;gap:9px}
 .teintes button{width:38px;height:38px;border-radius:var(--r);background:var(--c);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--encre) 34%,transparent);display:grid;place-items:center}.teintes button[aria-checked=true]{outline:3px solid var(--encre);outline-offset:2px}.teintes .aucune{background:none;color:var(--encre2)}
 .prix{display:grid;grid-template-columns:1fr 1fr;gap:12px}.prix label{font-size:15px;outline:0}.prix .saisir{margin-top:5px}.prix+p{margin-top:6px}
-.donnees-dossier{display:flex;align-items:center;justify-content:space-between;gap:14px}.donnees-dossier .btn{width:auto;min-height:44px;font-size:16px}
+/* Les données : rapport, sauvegardes, copies */
+.donnees-bouton{display:flex;align-items:center;gap:8px}.onglets.trois{grid-template-columns:repeat(3,1fr);max-width:none}.donnees-volet .volet-corps{min-height:430px;align-content:start}.donnees-volet .volet-fin{align-self:end}.donnees-volet .volet-corps:has(.volet-fin){grid-auto-rows:auto;align-content:space-between}
+.periode{margin-top:11px}.releve{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:6px 18px;margin:0;padding:12px 15px 13px;border-radius:var(--r);background:var(--creux)}.releve div{display:flex;flex-direction:column-reverse}.releve dt{font-size:14px;color:var(--encre2);white-space:nowrap}.releve dd{margin:0;font-size:23px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.reserves{padding:10px 14px 12px;border-radius:var(--r);background:var(--signalpale)}.reserves ul{margin:4px 0 0;padding-left:19px;line-height:1.45}
+.options{display:grid}.options .cocher{line-height:1.25}.options .saisir{margin:3px 0 6px}
+.volet-corps .gestes{align-items:center;gap:8px 12px}.volet-corps .gestes .btn,.suite .btn{width:auto;min-height:46px;padding:6px 16px;font-size:16px;gap:9px}
+.fait{display:grid;gap:18px;padding:12px 0 4px}.fait p,.sauve p:first-child,.copie-titre{display:flex;gap:11px;align-items:flex-start;overflow-wrap:anywhere}.fait svg,.sauve svg,.copie-titre svg{flex:none}.fait b,.fait small,.sauve b,.sauve small,.copie-titre b,.copie-titre small{display:block}.fait b,.sauve b,.copie-titre b{font-size:18px;line-height:1.25}
+.sauve{display:grid;gap:13px}.sauve .juste{display:flex;align-items:center;gap:8px;font-weight:700}.suite{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding-top:15px;border-top:1px solid var(--filet)}
+.retard{display:flex;align-items:center;gap:11px;margin-bottom:18px;padding:5px 14px;border-radius:var(--r);background:var(--signalpale)}.retard svg{flex:none}.retard span{flex:1}
+.compare{display:grid;margin:0}.compare div{display:flex;justify-content:space-between;gap:18px;padding:9px 0;border-top:1px solid var(--filet)}.compare div:first-child{border-top:0}.compare dd{margin:0;font-weight:700;text-align:right}.compare .gris dd{font-weight:400}
+.plat:has(.absente)::after{content:'Photo pas comprise dans la copie';position:absolute;inset:0;display:grid;place-items:center;padding:16px;color:#1a171b;font-size:16px;font-weight:700;line-height:1.3;text-align:center}
 /* Largeurs */
-@media (max-width:900px){.bienvenue{grid-template-columns:minmax(0,1fr)}.enseigne{display:none}}
+@media (max-width:900px){.donnees-bouton span{display:none}.donnees-bouton{padding:0 10px}.bienvenue{grid-template-columns:minmax(0,1fr)}.enseigne{display:none}}
 @container (min-width:900px){
   .accueil{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:26px 26px;align-items:start}
   .bande .cote{display:grid;grid-template-columns:minmax(0,1fr)}.noms{gap:11px}

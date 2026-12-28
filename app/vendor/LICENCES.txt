@@ -6,6 +6,8 @@ Lecture des feuilles
   Leptonica, compris dans tesseract-core.wasm, licence BSD à deux clauses, Copyright (C) 2001-2020 Leptonica
   zxing-cpp (code carré de l'étiquette), licence Apache 2.0 ; zxing-wasm 3.1.9, licence MIT, Copyright (c) 2023 Ze-Zheng Wu
   libheif et libde265 (photos HEIC de l'iPhone), par libheif-js 1.23.7, licence LGPL 3.0. Texte complet dans LICENCE-libheif.txt, sources : https://github.com/strukturag/libheif et https://github.com/catdad-experiments/libheif-js
+Rapport Excel
+  ExcelJS 4.4.0, licence MIT, Copyright (c) 2014-2019 Guyon Roche, avec les modules qu'il contient (JSZip et pako, licence MIT ; les autres sous licence MIT ou ISC)
 Écrans
   Electron, licence MIT, Copyright (c) Electron contributors, Copyright (c) 2013-2020 GitHub Inc. Les licences de Chromium sont livrées avec l'app.
   Preact, licence MIT, Copyright (c) 2015-present Jason Miller

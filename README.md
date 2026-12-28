@@ -49,6 +49,18 @@ Au premier lancement, donne le nom et le logo de ta société. L'app en tire ses
 
 Pour essayer sans feuille, clique sur « Essayer avec des feuilles inventées ».
 
+## Le rapport de fin d'année
+
+Clique sur « Données », choisis une année ou deux dates, et enregistre le rapport Excel. Il contient un résumé d'une page (tireurs, cartouches par calibre, caisse), puis chaque séance, chaque tir et chaque vente. Les totaux sont des formules : si tu corriges une ligne dans Excel, le résumé suit. Les numéros AVS et les dates de naissance n'y sont que si tu coches la case.
+
+![Le rapport Excel entre deux dates](docs/donnees.webp)
+
+## Sauvegarder et transmettre
+
+- **Sauvegardes :** choisis un deuxième endroit, comme une clé USB, un disque ou un dossier partagé. L'app y tient un double à jour, photos comprises, et te prévient si elle n'y arrive plus.
+- **Transmettre :** l'app met les données d'une période dans un seul fichier, avec ou sans les photos, et avec un mot de passe si tu veux.
+- **Réimporter :** ouvre une copie ou une sauvegarde sur le même ordinateur ou sur un autre. L'app montre ce qui changerait avant de le faire. Elle ajoute ce qui manque, garde la version la plus récente de chaque ligne et n'efface rien.
+
 ## Ce que l'app lit
 
 - La feuille de stand 300 m pour cibles électroniques (formulaire 27.005) : grade, nom, date de naissance et numéro AVS de l'étiquette, coups, sous-totaux, total et arme cochée.
@@ -63,9 +75,10 @@ Pour essayer sans feuille, clique sur « Essayer avec des feuilles inventées »
 
 ## Tes données
 
-- Tout reste dans un dossier de l'ordinateur : « Réglages », puis « Montrer le dossier des données ».
+- Tout reste dans un dossier de l'ordinateur : « Données », puis « Sauvegardes » et « Montrer les données ».
 - Les photos passent par le Wi-Fi, chiffrées avec la clé du code affiché à l'écran. Ce code change chaque jour.
-- Le dossier contient des noms et des numéros AVS, sans chiffrement. Protège l'ordinateur par un mot de passe et supprime les séances dont la société n'a plus besoin.
+- Ce dossier et les sauvegardes contiennent des noms et des numéros AVS, sans chiffrement. Protège l'ordinateur par un mot de passe, range la clé de sauvegarde et supprime les séances dont la société n'a plus besoin.
+- Seule une copie à transmettre peut être chiffrée, avec le mot de passe que tu choisis.
 - Désinstaller l'app n'efface pas ce dossier.
 
 ## Comment ça marche, sans IA
@@ -77,7 +90,7 @@ Le code carré de l'étiquette donne le numéro AVS. Les lettres sont comparées
 ```bash
 npm ci
 npm start          # ouvre l'app
-npm run essais     # couleurs, liaison, parcours complet
+npm run essais     # couleurs, liaison, copies, sauvegardes, parcours, rapport
 npm run mac        # fabrique le .dmg, sur un Mac
 npm run windows    # fabrique le .exe, sous Windows
 ```

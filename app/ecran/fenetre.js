@@ -7,7 +7,7 @@ const PREUVE = { avs: 'clé de contrôle juste', grade: 'grade connu', nom: 'plu
 const LIEN = { avs: 'Reliées par le numéro AVS.', nom: 'Reliées par le nom et la date de naissance.', main: 'Reliées à la main.' };
 
 const Signal = ({ children }) => html`<small class="signal">${children}</small>`;
-const Date2 = ({ d }) => { const x = enDate(d); return html`<span class="jour"><b>${x.getDate()}</b><small>${COURTS[x.getMonth()]}</small></span>`; };
+const Date2 = ({ d }) => { const x = enDate(d); return html`<span class="jour"><b>${x.getDate()}</b><small>${COURTS[x.getMonth()]}</small>${x.getFullYear() !== new Date().getFullYear() && html`<small>${x.getFullYear()}</small>`}</span>`; };
 const Puce = ({ on, clic, children }) => html`<button class="puce" aria-pressed=${on} onClick=${clic}>${children}</button>`;
 const relies = () => E.tels.filter(t => t.la);
 const EtatTel = () => { const n = relies().length; return html`<button class="lie" onClick=${() => maj({ relier: !E.relier })} aria-expanded=${E.relier}><i class=${'point' + (n ? '' : ' non')}></i>${n ? pl(n, 'téléphone') : 'Relier un téléphone'}</button>`; };
@@ -20,14 +20,14 @@ function Chemin() {
 }
 
 function Fenetre() {
-  const { ecran, f, s } = ou(), v = E.volet; if (E.bienvenue) return html`<${T.Bienvenue} />`;
-  return html`<header class="titre"><${Logo} t=${40} /><${Chemin} />${E.reste > 0 && html`<span class="travail" role="status"><i></i>${E.reste > 1 ? `${E.reste} photos à lire` : 'Lecture d\'une photo'}</span>`}<${EtatTel} /><button class="carre reglages" aria-label="Réglages" title="Réglages" onClick=${() => maj({ volet: { t: 'reglages' } })}>${ico.reglages(23)}</button></header>
+  const { ecran, f, s } = ou(), v = E.volet; if (E.bienvenue) return html`<${T.Bienvenue} />${v && v.t === 'reprise' && html`<${T.VoletReprise} />`}`;
+  return html`<header class="titre"><${Logo} t=${40} /><${Chemin} />${E.reste > 0 && html`<span class="travail" role="status"><i></i>${E.reste > 1 ? `${E.reste} photos à lire` : 'Lecture d\'une photo'}</span>`}<button class="donnees-bouton" title="Rapport Excel, sauvegardes, copies" onClick=${() => maj({ volet: { t: 'donnees' } })}>${ico.donnees(20)}<span>Données</span></button><${EtatTel} /><button class="carre reglages" aria-label="Réglages" title="Réglages" onClick=${() => maj({ volet: { t: 'reglages' } })}>${ico.reglages(23)}</button></header>
     ${E.disque && html`<p class="panne" role="alert">${ico.doute(20)}<span>Impossible d'écrire sur le disque : les derniers changements ne sont pas enregistrés. Vérifie la place libre.</span><button onClick=${() => T.enregistrer()}>Réessayer</button></p>`}
     ${E.moteur.etat === 'panne' && html`<p class="panne" role="alert">${ico.doute(20)}<span>Le lecteur ne démarre pas. Ferme et rouvre l'app.</span></p>`}
     <main class="corps">${E.relier ? html`<${Appareiller} />` : f ? html`<${Tir} key=${f.id} f=${f} />` : s ? html`<${Seance} key=${s.id} s=${s} />` : html`<${Accueil} />`}</main>
     ${E.avis && html`<div class="avis" role="status"><span>${E.avis.texte}</span><button onClick=${() => { const a = E.avis.action; maj({ avis: null }); a(); }}>${E.avis.bouton}</button></div>`}
     ${E.depose && html`<div class="depot"><div>${ico.image(44)}<b>Dépose les photos pour les lire</b></div></div>`}
-    ${v && v.t === 'seance' ? html`<${VoletSeance} s=${v.s} />` : v && v.t === 'vente' ? html`<${VoletVente} v=${v.v} />` : v && v.t === 'loupe' ? html`<${Loupe} f=${v.f} k=${v.k} />` : v && v.t === 'reglages' ? html`<${T.Reglages} />` : ''}`;
+    ${v && v.t === 'seance' ? html`<${VoletSeance} s=${v.s} />` : v && v.t === 'vente' ? html`<${VoletVente} v=${v.v} />` : v && v.t === 'loupe' ? html`<${Loupe} f=${v.f} k=${v.k} />` : v && v.t === 'reglages' ? html`<${T.Reglages} />` : v && v.t === 'donnees' ? html`<${T.VoletDonnees} onglet=${v.o} />` : v && v.t === 'reprise' ? html`<${T.VoletReprise} />` : ''}`;
 }
 
 /* ---------- Relier un téléphone ---------- */
@@ -56,8 +56,8 @@ function Accueil() {
   const S = E.seances.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0).map(s => [s, bilan(s)]);
   const V = [...S.filter(([s, b]) => !s.essai && b.cash + b.twint + b.offert + b.du > 0).map(([s, b]) => ({ id: s.id, date: s.date, titre: 'Séance de tir', detail: [b.essais && pl(b.essais, 'coup d\'essai', 'coups d\'essai'), b.rep && pl(b.rep, 'répétition')].filter(Boolean).join(', '), cash: b.cash, twint: b.twint, du: b.du, aller: () => aller(`seance/${s.id}/ventes`) })),
     ...E.ventes.map(v => ({ id: v.id, date: v.date, titre: v.nom ? `Vente à ${v.nom}` : 'Vente de munitions', detail: `${v.n} cartouches ${v.cal}`, note: v.note, cash: v.paie === 'cash' ? v.n * prixVente(v) : 0, twint: v.paie === 'twint' ? v.n * prixVente(v) : 0, du: 0, aller: () => maj({ volet: { t: 'vente', v } }) }))].sort((a, b) => a.date < b.date ? 1 : -1);
-  const t = k => V.reduce((a, v) => a + v[k], 0);
-  return html`<div class="accueil">
+  const an = V.length ? V[0].date.slice(0, 4) : String(new Date().getFullYear()), t = k => V.reduce((a, v) => a + (v.date.startsWith(an) ? v[k] : 0), 0); // la caisse de l'année en cours
+  return html`<${T.SauvegardeEnPanne} /><div class="accueil">
     <section aria-labelledby="t-seances"><div class="chapeau"><h2 id="t-seances">Séances de tir</h2><button class=${'btn ' + (S.length ? 'plein' : 'cadre')} onClick=${() => maj({ volet: { t: 'seance' } })}>${ico.plus(18)}Nouvelle séance</button></div>
       ${S.length ? html`<div class="liste">${S.map(([s, b]) => html`<button key=${s.id} class="ligne" onClick=${() => aller('seance/' + s.id)}><${Date2} d=${s.date} />
           <span class="qui"><b>${titreSeance(s)}</b><small class="gris">${b.tirs ? `${pl(b.tirs - b.aRelier, 'tir')}, ${pl(b.cartouches, 'cartouche')}` : 'Aucune feuille pour l\'instant'}</small></span>
@@ -65,7 +65,7 @@ function Accueil() {
       : html`<div class="liste rien"><p>Aucune séance pour l'instant. Relie un téléphone et photographie une première feuille : la séance du jour s'ouvre toute seule.</p>
           <div class="gestes"><button class="btn plein" onClick=${() => maj({ relier: true })}>${ico.tel(19)}Relier un téléphone</button><button class="btn cadre" onClick=${T.essayer}>Essayer avec des feuilles inventées</button></div></div>`}</section>
     <section aria-labelledby="t-ventes"><div class="chapeau"><h2 id="t-ventes">Ventes</h2><button class="btn cadre" onClick=${() => maj({ volet: { t: 'vente' } })}>${ico.plus(18)}Vente de munitions</button></div>
-      <div class="liste"><div class="caisse"><p class="gros">${chf(t('cash') + t('twint'))} <small class="gris">CHF encaissés</small></p><p class="gris">Cash ${chf(t('cash'))}, Twint ${chf(t('twint'))}${t('du') ? html` <${Signal}>${chf(t('du'))} à encaisser<//>` : ''}</p></div>
+      <div class="liste"><div class="caisse"><p class="gros">${chf(t('cash') + t('twint'))} <small class="gris">CHF encaissés en ${an}</small></p><p class="gris">Cash ${chf(t('cash'))}, Twint ${chf(t('twint'))}${t('du') ? html` <${Signal}>${chf(t('du'))} à encaisser<//>` : ''}</p></div>
         ${V.map(v => html`<button key=${v.id} class="ligne" onClick=${v.aller}><${Date2} d=${v.date} /><span class="qui"><b>${v.titre}</b><small class="gris">${v.detail}</small>${v.note && html`<small class="note">${v.note}</small>`}</span><span class="fin"><b>${chf(v.cash + v.twint)}</b>${v.du ? html`<${Signal}>${chf(v.du)} à payer<//>` : ''}</span>${ico.suite(16)}</button>`)}</div></section></div>`;
 }
 
@@ -262,5 +262,5 @@ function Loupe({ f, k }) {
     <div class="grand" onClick=${autre}>${['debut', 'fin'].map(x => f[x] && html`<img key=${x} src=${image(f[x])} hidden=${face !== x} alt=${x === 'debut' ? 'Feuille d\'avant le tir' : 'Feuille d\'après le tir'} />`)}</div>
     ${deux && html`<p class="gris"><small>Clique sur la feuille pour passer de l'une à l'autre.</small></p>`}<//>`;
 }
-Object.assign(T, { Fenetre, relies, Volet, Puce, fermer });
+Object.assign(T, { Fenetre, relies, Volet, Puce, Case, fermer });
 })();

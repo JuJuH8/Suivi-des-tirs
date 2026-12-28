@@ -70,7 +70,7 @@ function Bienvenue() {
   return html`<div class="bienvenue">
     <section class="accueillir"><h1>Bienvenue au stand</h1><p>Donne à l'app le nom et le logo de ta société : elle en prend les couleurs. Tu pourras changer d'avis dans les réglages.</p>
       <${Formulaire} s=${s} mettre=${mettre} logo=${logo} />
-      <div class="gestes"><button class="btn plein" disabled=${occupe || s.attend} onClick=${commencer}>${s.logo ? 'Commencer' : 'Continuer sans logo'}</button></div></section>
+      <div class="gestes"><button class="btn plein" disabled=${occupe || s.attend} onClick=${commencer}>${s.logo ? 'Commencer' : 'Continuer sans logo'}</button><button class="btn cadre" onClick=${() => maj({ volet: { t: 'reprise' } })}>${ico.reprendre(19)}Réimporter une copie</button></div></section>
     <aside class="enseigne" aria-hidden="true"><div>${s.logo ? html`<img src=${s.url} alt="" class=${['logo', s.plaque.clair || s.plaque.sombre ? 'plaque' : '', s.plaque.clair ? 'plaque-clair' : '', s.plaque.sombre ? 'plaque-sombre' : ''].join(' ')} />` : html`<${Logo} t=${150} />`}<p>${nom || 'Suivi des tirs'}</p></div></aside>
     ${E.depose && html`<div class="depot"><div>${ico.deposer(44)}<b>Dépose le logo</b></div></div>`}</div>`;
 }
@@ -90,7 +90,7 @@ function Reglages() {
     <fieldset><legend>Apparence</legend><div class="choix">${[['auto', `Comme le ${ORDI}`], ['clair', 'Claire'], ['sombre', 'Sombre']].map(([k, t]) => html`<${Puce} key=${k} on=${s.apparence === k} clic=${() => mettre({ apparence: k, touche: true })}>${t}<//>`)}</div></fieldset>
     <fieldset><legend>Prix d'une cartouche, en francs</legend><div class="prix"><label>Pendant les tirs<input class="saisir" inputmode="decimal" autocomplete="off" value=${tir} onInput=${e => setTir(e.target.value)} onBlur=${() => prix[0] !== null && setTir(chf(prix[0]))} /></label><label>Vente de munitions<input class="saisir" inputmode="decimal" autocomplete="off" value=${libre} onInput=${e => setLibre(e.target.value)} onBlur=${() => prix[1] !== null && setLibre(chf(prix[1]))} /></label></div>
       <p class="gris"><small>${prix.some(p => p === null) ? 'Écris un montant, par exemple 0.50.' : 'Un nouveau prix vaut pour la suite. Ce qui est déjà noté garde le sien.'}</small></p></fieldset>
-    <div class="donnees-dossier"><button class="btn cadre" onClick=${() => pont.dossier()}>${ico.dossier(19)}Montrer le dossier des données</button><small class="gris">Version ${societe.version}</small></div>
+    <p class="gris"><small>Version ${societe.version}</small></p>
     <div class="volet-fin"><div class="deux"><button class="btn cadre" onClick=${fermer}>Annuler</button><button class="btn plein" disabled=${!pret} onClick=${enregistrer}>Enregistrer</button></div></div><//>`;
 }
 Object.assign(T, { Bienvenue, Reglages, habiller: () => essayer() });

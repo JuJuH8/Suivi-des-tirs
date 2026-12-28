@@ -14,4 +14,6 @@ Ce qu'elle fait :
 - lit la feuille de stand 300 m photographiée avec un téléphone relié par le Wi-Fi ;
 - relie la feuille d'avant à celle d'après ;
 - tient les séances, les cartouches, les coups d'essai et les ventes de munitions ;
+- sort le rapport Excel d'une année ou entre deux dates ;
+- garde un double des données dans le dossier de ton choix, et réimporte une sauvegarde ou une copie reçue ;
 - prend le nom, le logo et les couleurs de la société, ou un style sombre sans logo.

@@ -1,7 +1,7 @@
 /* Le dossier de données. Chaque écriture passe par un fichier provisoire : une coupure ne peut pas abîmer ce qui existe. */
 'use strict';
 const fs = require('node:fs/promises'), path = require('node:path');
-const NOM = /^(?:seances\/[\w-]{1,60}|ventes|reglages)\.json$/, CLE = /^[\w-]{1,60}$/, FICHIER = /^[\w-]{1,60}(?:-[inv])?\.(?:jpg|enc)$/;
+const NOM = /^(?:seances\/[\w-]{1,60}|ventes|reglages)\.json$/, CLE = /^[\w-]{1,60}$/, FICHIER = /^[\w-]{1,60}(?:-[inv])?\.(?:jpg|enc)$/, JOUR = /^\d{4}-\d\d-\d\d$/;
 
 module.exports = function stock(racine) {
   const p = (...a) => path.join(racine, ...a), photos = p('photos'), sauvegardes = p('sauvegardes');
@@ -19,7 +19,7 @@ module.exports = function stock(racine) {
     let t; try { t = await fs.readFile(p(nom), 'utf8'); } catch (e) { return null; }
     try { return JSON.parse(t); } catch (e) { /* abîmé */ }
     await fs.rename(p(nom), p(nom + '.illisible-' + Date.now())).catch(() => {});
-    for (const j of (await fs.readdir(sauvegardes).catch(() => [])).sort().reverse()) try { const d = JSON.parse(await fs.readFile(path.join(sauvegardes, j, nom), 'utf8')); alertes.push(`${nom} : repris de la sauvegarde du ${j}`); return d; } catch (e) { /* la suivante */ }
+    for (const j of (await fs.readdir(sauvegardes).catch(() => [])).filter(n => JOUR.test(n)).sort().reverse()) try { const d = JSON.parse(await fs.readFile(path.join(sauvegardes, j, nom), 'utf8')); alertes.push(`${nom} : repris de la sauvegarde du ${j}`); return d; } catch (e) { /* la suivante */ }
     alertes.push(`${nom} : illisible, mis de côté`); return null;
   }
   async function charger() {
@@ -48,10 +48,14 @@ module.exports = function stock(racine) {
   /* Une copie des listes par jour d'utilisation, les trente derniers jours. Les photos n'y sont pas. */
   async function sauvegarder(jour) {
     const d = path.join(sauvegardes, jour); try { await fs.access(d); return; } catch (e) { /* première fois aujourd'hui */ }
-    const L = [...(await fs.readdir(p('seances')).catch(() => [])).filter(n => n.endsWith('.json')).map(n => 'seances/' + n), 'ventes.json', 'reglages.json'];
-    let n = 0; for (const f of L) { const t = await fs.readFile(p(f)).catch(() => null); if (t) { await fs.mkdir(path.dirname(path.join(d, f)), { recursive: true }); await fs.writeFile(path.join(d, f), t); n++; } }
-    const vieux = (await fs.readdir(sauvegardes).catch(() => [])).filter(n => /^\d{4}-\d\d-\d\d$/.test(n)).sort().slice(0, -30); for (const v of vieux) await fs.rm(path.join(sauvegardes, v), { recursive: true, force: true });
-    return n;
+    await copier(d); await limiter(n => JOUR.test(n), 30);
   }
-  return { racine, charger, ecrire, effacer, deposer, chemin, menage, sauvegarder, fini: () => file };
+  /* Avant de réimporter une copie : les listes telles qu'elles sont, à part. */
+  const figer = () => suite(async () => { await copier(path.join(sauvegardes, 'avant-reprise-' + Date.now())); await limiter(n => n.startsWith('avant-reprise-'), 10); });
+  const limiter = async (lesquelles, n) => { for (const v of (await fs.readdir(sauvegardes).catch(() => [])).filter(lesquelles).sort().slice(0, -n)) await fs.rm(path.join(sauvegardes, v), { recursive: true, force: true }); };
+  async function copier(d) {
+    const L = [...(await fs.readdir(p('seances')).catch(() => [])).filter(n => n.endsWith('.json')).map(n => 'seances/' + n), 'ventes.json', 'reglages.json'];
+    for (const f of L) { const t = await fs.readFile(p(f)).catch(() => null); if (t) { await fs.mkdir(path.dirname(path.join(d, f)), { recursive: true }); await fs.writeFile(path.join(d, f), t); } }
+  }
+  return { racine, charger, ecrire, effacer, deposer, chemin, menage, sauvegarder, figer, fini: () => file };
 };
