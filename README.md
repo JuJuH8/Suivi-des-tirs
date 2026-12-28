@@ -57,7 +57,7 @@ Clique sur « Données », choisis une année ou deux dates, et enregistre le ra
 
 ## Sauvegarder et transmettre
 
-- **Sauvegardes :** choisis un deuxième endroit, comme une clé USB, un disque ou un dossier partagé. L'app y tient un double à jour, photos comprises, et te prévient si elle n'y arrive plus.
+- **Sauvegardes :** choisis un deuxième endroit, comme une clé USB, un disque ou un dossier partagé. L'app y tient un double à jour, photos comprises, et te prévient si elle n'y arrive plus. Plusieurs ordinateurs peuvent choisir le même endroit : chacun a son double.
 - **Transmettre :** l'app met les données d'une période dans un seul fichier, avec ou sans les photos, et avec un mot de passe si tu veux.
 - **Réimporter :** ouvre une copie ou une sauvegarde sur le même ordinateur ou sur un autre. L'app montre ce qui changerait avant de le faire. Elle ajoute ce qui manque, garde la version la plus récente de chaque ligne et n'efface rien.
 
