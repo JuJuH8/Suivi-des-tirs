@@ -5,6 +5,11 @@ const LOGOS = {
   disque: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><circle cx="150" cy="150" r="140" fill="#b3202c"/><circle cx="150" cy="150" r="86" fill="#fff"/><circle cx="150" cy="150" r="50" fill="#b3202c"/></svg>'
 };
 exports.logo = nom => { const f = path.join(os.tmpdir(), `logo-${nom}.svg`); fs.writeFileSync(f, LOGOS[nom]); return f; };
+/* Un téléphone qui appelle dès que le port répond, avant même que la fenêtre de l'app soit dessinée */
+exports.telephonePresse = async url => {
+  const nacl = require('../app/vendor/nacl.js'), http = require('node:http'), u = new URL(url), cle = new Uint8Array(Buffer.from(u.hash.slice(1), 'base64url')), h = Buffer.from(JSON.stringify({ t: 'salut', tel: 'presse-0001', nom: 'iPhone' })), t = Buffer.alloc(4); t.writeUInt32LE(h.length);
+  for (let k = 0; k < 2000; k++) { const n = nacl.randomBytes(24), b = Buffer.concat([n, nacl.secretbox(new Uint8Array(Buffer.concat([t, h])), n, cle)]), c = await new Promise(r => { const q = http.request({ host: u.hostname, port: u.port, path: '/m', method: 'POST', timeout: 25000 }, s => { s.resume(); s.on('end', () => r(s.statusCode)); }); q.on('error', () => r(0)); q.on('timeout', () => { q.destroy(); r(0); }); q.end(b); }); if (c) return c; await pause(15); } return 0;
+};
 exports.jeton = (fen, nom) => fen.evaluate(n => { const s = document.createElement('i'); s.style.color = `var(--${n})`; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); return c; }, nom);
 /* Premier lancement, avec ou sans logo */
 exports.premier = async (fen, { logo, nom } = {}) => {

@@ -13,9 +13,13 @@ permissions:
 
 jobs:
   mac:
-    name: Mac
-    runs-on: macos-latest
+    name: Mac (${{ matrix.machine }})
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-26, macos-15, macos-15-intel]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -44,10 +48,10 @@ jobs:
         run: node essais/installee.js "/Applications/Suivi des tirs.app/Contents/MacOS/Suivi des tirs" "screencapture -x '{}'"
         env: { VUES: "${{ github.workspace }}/vues/installee" }
       - uses: actions/upload-artifact@v7
-        with: { name: installateur-mac, path: sortie/*.dmg, if-no-files-found: error, compression-level: 0 }
+        with: { name: "installateur-mac-${{ matrix.machine }}", path: sortie/*.dmg, if-no-files-found: error, compression-level: 0 }
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: vues-mac, path: vues, if-no-files-found: ignore, retention-days: 7 }
+        with: { name: "vues-mac-${{ matrix.machine }}", path: vues, if-no-files-found: ignore, retention-days: 7 }
 
   windows:
     name: Windows

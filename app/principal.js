@@ -17,7 +17,9 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'stand', privileges: { standard:
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let fen = null, stock = null, societe = null, lien = null, cle = null, choisie = '', veille = -1, sortie = false; const tels = new Map();
-const dire = (canal, m) => { if (fen && !fen.isDestroyed()) fen.webContents.send(canal, m); };
+/* Un téléphone peut parler avant que la fenêtre soit prête : ses messages attendent. */
+let prete = false; const retenus = [];
+const dire = (canal, m) => { if (canal === 'tel' && !prete) return void retenus.push(m); if (fen && !fen.isDestroyed()) fen.webContents.send(canal, m); };
 const jour = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
 
 /* Seuls les fichiers de l'app et les photos du dossier de données peuvent s'afficher. */
@@ -101,6 +103,7 @@ for (const [k, f] of Object.entries(RECOIT)) ipcMain.handle(k, (e, ...a) => { if
 ipcMain.on('versTel', (e, tel, etat) => lien.montrer(String(tel), etat));
 ipcMain.on('reponse', (e, n, r) => { const f = demandes.get(n); if (f) f(r); });
 ipcMain.on('barre', (e, fond, encre) => { if (WINDOWS && fen && /^#[0-9a-f]{6}$/i.test(fond) && /^#[0-9a-f]{6}$/i.test(encre)) fen.setTitleBarOverlay({ color: fond, symbolColor: encre, height: 57 }); });
+ipcMain.on('pret', () => { prete = true; for (const m of retenus.splice(0)) dire('tel', m); });
 ipcMain.on('range', () => { sortie = true; app.quit(); });
 
 /* ---------- Fenêtre et menus ---------- */
