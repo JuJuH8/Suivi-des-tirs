@@ -39,6 +39,11 @@ mac:
     CFBundleDevelopmentRegion: fr
     CFBundleLocalizations: [fr]
     NSLocalNetworkUsageDescription: Pour recevoir les photos des téléphones reliés, par le Wi-Fi du stand.
+    NSRemovableVolumesUsageDescription: Pour enregistrer les rapports et les sauvegardes à l'endroit que tu as choisi.
+    NSNetworkVolumesUsageDescription: Pour enregistrer les rapports et les sauvegardes à l'endroit que tu as choisi.
+    NSDocumentsFolderUsageDescription: Pour enregistrer les rapports et les sauvegardes à l'endroit que tu as choisi.
+    NSDesktopFolderUsageDescription: Pour enregistrer les rapports et les sauvegardes à l'endroit que tu as choisi.
+    NSDownloadsFolderUsageDescription: Pour enregistrer les rapports et les sauvegardes à l'endroit que tu as choisi.
     # L'app n'utilise ni caméra, ni micro, ni Bluetooth de l'ordinateur : elle ne pourra pas les demander
     NSCameraUsageDescription: null
     NSMicrophoneUsageDescription: null
