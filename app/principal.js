@@ -151,7 +151,7 @@ function menus() {
 function ouvrir() {
   fen = new BrowserWindow({ width: 1320, height: 880, minWidth: 760, minHeight: 560, show: false, title: societe.etat().nom || NOM, titleBarStyle: MAC ? 'hiddenInset' : WINDOWS ? 'hidden' : 'default', trafficLightPosition: { x: 18, y: 23 }, ...(WINDOWS ? { titleBarOverlay: { color: fond(), symbolColor: nativeTheme.shouldUseDarkColors ? '#f5f5f5' : '#1a1a1a', height: 57 } } : {}), backgroundColor: fond(),
     webPreferences: { preload: path.join(RACINE, 'pont.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false, webviewTag: false } });
-  fen.once('ready-to-show', () => { habiller(); fen.show(); });
+  fen.once('ready-to-show', () => { habiller(); fen.show(); if (WINDOWS) for (const t of [300, 1500]) setTimeout(habiller, t); }); // la barre des tâches montre d'abord l'icône du raccourci
   fen.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   fen.webContents.on('will-navigate', (e, u) => { if (!u.startsWith('stand://app/ecran/')) e.preventDefault(); });
   // Avant de fermer, la fenêtre range ce qui n'est pas encore écrit

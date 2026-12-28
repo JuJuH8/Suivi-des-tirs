@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [macos-26, macos-15, macos-26-intel, macos-15-intel]
+        machine: [macos-26, macos-26-intel, macos-15-intel]
     steps:
       - uses: actions/checkout@v7
       - run: mkdir -p vues && sw_vers > vues/machine.txt
@@ -124,7 +124,7 @@ jobs:
         if: steps.point.outputs.etat == 'bon' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mkdir fichiers; for m in macos-26 macos-15 macos-26-intel macos-15-intel; do if [ -d "recu/installateur-mac-$m" ]; then cp recu/installateur-mac-$m/*.dmg fichiers/; echo "Mac : fabriqué sur $m"; break; fi; done; cp recu/installateur-windows/*.exe fichiers/
+          mkdir fichiers; for m in macos-26 macos-26-intel macos-15-intel; do if [ -d "recu/installateur-mac-$m" ]; then cp recu/installateur-mac-$m/*.dmg fichiers/; echo "Mac : fabriqué sur $m"; break; fi; done; cp recu/installateur-windows/*.exe fichiers/
           V=$(node -p "require('./package.json').version"); ls -la fichiers; (cd fichiers && sha256sum *) | tee empreintes.txt
           case "$V" in
             *-*) # version d'essai : un brouillon, visible seulement par les responsables du dépôt
@@ -135,6 +135,7 @@ jobs:
           awk -v v="## $V" '$0 == v {d = 1; next} /^## / {d = 0} d' NOUVEAUTES.md > notes.md
           { echo; echo "Empreintes SHA-256 :"; echo '```'; cat empreintes.txt; echo '```'; } >> notes.md
           gh release create "v$V" fichiers/* --target "$GITHUB_SHA" --title "Suivi des tirs $V" --notes-file notes.md
+          for b in $(gh release list --json tagName,isDraft --jq '.[] | select(.isDraft and (.tagName | contains("-"))) | .tagName'); do gh release delete "$b" --yes || true; done # les brouillons d'essai ne servent plus
       # Quand GitHub n'a pas de Mac libre, on redemande un peu plus tard, vingt fois au plus
       - name: Redemander un Mac plus tard
         if: steps.point.outputs.etat == 'personne' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
