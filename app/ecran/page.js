@@ -30,6 +30,6 @@ document.documentElement.classList.add(pont.mac ? 'sur-mac' : pont.windows ? 'su
 
 (async () => {
   try { await T.charger(); E.reseau = await pont.reseau(); E.sauvegarde = await pont.sauvegarde(); } catch (e) { console.error(e); racine.innerHTML = '<p class="attend">Le dossier des données ne s\'ouvre pas. Ferme et rouvre l\'app.</p>'; return; }
-  pret = true; T.demarrer(); T.arriver(); T.dessiner(); pont.pret();
+  pret = true; T.demarrer(); T.arriver(); T.dessiner(); pont.pret(); T.fournies();
 })();
 })();

@@ -5,35 +5,40 @@ const { html } = htmPreact, M = self.Moteur, T = self.Tell, { PRIX, PRIX_LIBRE, 
 const CHAMPS = ['avs', 'grade', 'nom', 'prenom', 'naissance', 'rue', 'lieu'], PARTIES = ['to', 'tc'];
 const ARMES = { fass90: 'F ass 90', fass57: 'F ass 57', mousqueton: 'Mousqueton' }, CALIBRES = ['GP90', 'GP11', '9mm'];
 
-const E = { lieu: { ecran: 'accueil' }, relier: false, moteur: { etat: 'charge', part: 0 }, tels: [], reseau: { url: '', adresses: [] }, seances: [], fiches: [], ventes: [], active: null, neuve: null, volet: null, avis: null, vif: null, cherche: '', reste: 0, rates: [], depose: false, disque: false, forcee: null, sauvegarde: { dossier: null, dernier: 0, faute: '' }, bienvenue: !!(self.SOCIETE && SOCIETE.neuve), tarif: { tir: PRIX, libre: PRIX_LIBRE } };
+const E = { lieu: { ecran: 'accueil' }, relier: false, moteur: { etat: 'charge', part: 0 }, tels: [], reseau: { url: '', adresses: [] }, seances: [], fiches: [], ventes: [], active: null, neuve: null, volet: null, avis: null, vif: null, cherche: '', reste: 0, rates: [], depose: false, disque: false, forcee: null, sauvegarde: { dossier: null, dernier: 0, faute: '' }, bienvenue: !!(self.SOCIETE && SOCIETE.neuve), tarif: { tir: PRIX, libre: PRIX_LIBRE }, repris: [] };
 const maj = p => { Object.assign(E, p); T.dessiner(); };
 
 /* ---------- Une feuille, un tir ---------- */
 const vierge = p => ({ fait: false, lu: false, coups: [], passes: [], total: null, pb: [], sur: true, ...p });
 const lues = f => f.to.lu || f.tc.lu;
-const attend = f => !f.aRelier && (!lues(f) || PARTIES.some(p => f[p].fait && !f[p].lu)); // feuille d'avant sans son résultat
+const deListe = f => f.genre === 'liste'; // repris d'une liste : aucune feuille n'a été photographiée
+const tire = f => !deListe(f) || f.to.fait || f.tc.fait; // dans une liste, une ligne peut n'avoir que des coups d'essai
+const attend = f => !f.aRelier && !deListe(f) && (!lues(f) || PARTIES.some(p => f[p].fait && !f[p].lu)); // feuille d'avant sans son résultat
 const cartouches = f => (f.to.fait ? TO : 0) + (f.tc.fait ? TC : 0) + f.essais;
 const vendues = f => f.essais + (f.rep && f.to.fait ? TO : 0), prixDe = s => s && s.prix !== undefined ? s.prix : PRIX, prixVente = v => v.pu !== undefined ? v.pu : PRIX_LIBRE, prix = f => vendues(f) * prixDe(seance(f.seance)); // chaque séance et chaque vente gardent le prix du jour
-const nomDe = f => f.genre === 'etiquette' || f.nom.v ? [f.prenom.v, f.nom.v].filter(Boolean).join(' ') || 'Nom à compléter' : f.genre === 'manuscrit' ? 'Manuscrit' : 'Sans nom';
+const nomDe = f => f.genre === 'etiquette' || f.nom.v ? [f.prenom.v, f.nom.v].filter(Boolean).join(' ') || 'Nom à compléter' : f.genre === 'manuscrit' ? 'Manuscrit' : deListe(f) && f.ligne ? `N° ${f.ligne}` : 'Sans nom';
 const cle = (f, p) => p + '-' + f.dist;
 const doutes = f => [...(f.genre === 'etiquette' ? CHAMPS.filter(k => !f[k].sur && !f[k].absent) : []), ...(f.fin && !f.calibre.sur ? ['calibre'] : []), ...PARTIES.filter(p => f[p].lu && !f[p].sur)];
 const quoi = (f, unite = '') => [f.to.fait && `${f.rep ? 'Répétition' : 'Obligatoire'}${f.to.lu && f.to.total !== null ? ' ' + f.to.total + unite : ''}`, f.tc.fait && `Campagne${f.tc.lu && f.tc.total !== null ? ' ' + f.tc.total + unite : ''}`].filter(Boolean).join(', ');
+const programme = (f, unite) => quoi(f, unite) || (deListe(f) ? 'Coups d\'essai seulement' : 'Programme à choisir');
+const MENTIONS = { MC: 'Mention cantonale', MF: 'Mention fédérale', DI: 'Distinction' }, mentionsDe = f => (f.mentions || []).map((k, i) => i ? MENTIONS[k].toLowerCase() : MENTIONS[k]).join(', ');
+const age = k => { const c = M.CATEGORIES.find(c => c[0] === k); return c ? `${k} (${c[2] > 100 ? `${c[1]} ans et plus` : `${c[1]} à ${c[2]} ans`})` : ''; }, categorieDe = f => deListe(f) ? f.cat || '' : M.categorie(f.naissance.v, +seance(f.seance).date.slice(0, 4));
 const paire = f => !!(f.debut && f.fin && !f.aRelier);
 const ficheDe = id => E.fiches.find(x => x.id === id);
 
 /* ---------- Séances et ventes ---------- */
 const seance = id => E.seances.find(s => s.id === id);
 const titreSeance = s => s.essai ? 'Essai, feuilles inventées' : s.prog.length > 1 ? 'Obligatoire et campagne' : s.prog[0] === 'tc' ? 'Tir en campagne' : 'Tir obligatoire';
-const dernier = f => (f.fin || f.debut).heure;
+const dernier = f => deListe(f) ? -f.heure : (f.fin || f.debut).heure; // la dernière feuille d'abord ; une liste garde son ordre
 /* Les tirs d'une séance, dans l'ordre de la liste : ce qui demande un geste d'abord. */
 function groupes(s) {
   const L = E.fiches.filter(f => f.seance === s.id).sort((a, b) => dernier(b) - dernier(a));
-  return [['À relier', L.filter(f => f.aRelier)], ['Sans résultat', L.filter(attend)], ['Résultat reçu', L.filter(f => !f.aRelier && !attend(f))]];
+  return [['À relier', L.filter(f => f.aRelier)], ['Sans résultat', L.filter(attend)], ['Résultat reçu', L.filter(f => !f.aRelier && !attend(f) && !deListe(f))], ['Sans feuille', L.filter(f => deListe(f) && tire(f))], ['Coups d\'essai sans tir', L.filter(f => !tire(f))]];
 }
 const ordre = s => groupes(s).flatMap(g => g[1]);
 function bilan(s) {
-  const L = E.fiches.filter(f => f.seance === s.id), R = L.filter(f => !f.aRelier), somme = (F, g) => F.reduce((a, f) => a + g(f), 0), p = k => somme(R.filter(f => f.paie === k), prix), c = Object.fromEntries(CALIBRES.map(k => [k, somme(R.filter(f => f.calibre.v === k), cartouches)]));
-  return { tirs: L.length, personnes: new Set(R.filter(f => !f.rep).map(f => f.avs.sur && f.avs.v ? f.avs.v : f.id)).size, rep: R.filter(f => f.rep).length, c, cartouches: somme(R, cartouches), cash: p('cash'), twint: p('twint'), offert: p('offert'), du: p(''), essais: somme(R, f => f.essais),
+  const L = E.fiches.filter(f => f.seance === s.id), R = L.filter(f => !f.aRelier), somme = (F, g) => F.reduce((a, f) => a + g(f), 0), p = (k, F = R) => somme(F.filter(f => f.paie === k), prix), D = R.filter(deListe), c = Object.fromEntries(CALIBRES.map(k => [k, somme(R.filter(f => f.calibre.v === k), cartouches)]));
+  return { lignes: L.length, tirs: L.filter(tire).length, liste: D.length, personnes: new Set(R.filter(f => !f.rep && !deListe(f)).map(f => f.avs.sur && f.avs.v ? f.avs.v : f.id)).size, rep: R.filter(f => f.rep).length, c, cartouches: somme(R, cartouches), cash: p('cash'), twint: p('twint'), offert: p('offert'), du: p('', R.filter(f => !deListe(f))), flou: p('', D), essais: somme(R, f => f.essais),
     aRelier: L.length - R.length, attend: R.filter(attend).length, doutes: R.filter(f => doutes(f).length).length, aVoir: R.filter(f => paire(f) && !f.verifie).length };
 }
 let n0 = 0; const neuf = p => p + Date.now().toString(36) + (n0++ % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 46656).toString(36).padStart(3, '0'); // deux ordinateurs ne donnent jamais le même nom
@@ -262,7 +267,7 @@ function enregistrer() {
   const poser = (nom, t) => { if (ecrits.get(nom) === t) return; ecrits.set(nom, t); P.push(pont.ecrire(nom, t).then(() => { if (E.disque) maj({ disque: false }); }, () => { ecrits.delete(nom); if (!E.disque) maj({ disque: true }); })); };
   for (const s of E.seances) poser(`seances/${s.id}.json`, plier(s));
   for (const nom of [...ecrits.keys()]) { const m = /^seances\/(.+)\.json$/.exec(nom); if (m && !seance(m[1])) { ecrits.delete(nom); P.push(pont.effacer(m[1])); } }
-  poser('ventes.json', `{"v":1,"ventes":[${E.ventes.map(v => dater(v, v)).join()}]}`); poser('reglages.json', JSON.stringify({ v: 1, active: E.active, tarif: E.tarif })); return Promise.all(P);
+  poser('ventes.json', `{"v":1,"ventes":[${E.ventes.map(v => dater(v, v)).join()}]}`); poser('reglages.json', JSON.stringify({ v: 1, active: E.active, tarif: E.tarif, repris: E.repris.length ? E.repris : undefined })); return Promise.all(P);
 }
 const sourdine = f => { muet = true; try { f(); } finally { muet = false; } };
 const noter = () => { if (!bientot && !muet) bientot = setTimeout(enregistrer, 350); };
@@ -272,13 +277,13 @@ async function relireEncre(f) { if (f.empreinte || !f.encre || !(f.debut || f.fi
 function clesDe(f, G) { if (!f) return; for (const v of [f.debut, f.fin]) if (v) G.add(v.seance + '/' + v.cle); if (f.encre && (f.debut || f.fin)) G.add((f.debut || f.fin).seance + '/' + f.encre); clesDe(f.suite, G); for (let a = f.avant; a; a = a.avant) { if (a.fin) G.add(a.fin.seance + '/' + a.fin.cle); clesDe(a.suite, G); } }
 async function charger() {
   const d = await pont.charger(); for (const s of d.seances) try { const x = deplier(s); E.seances.push(x.seance); E.fiches.push(...x.fiches); } catch (e) { d.alertes.push(`Une séance ne se relit pas : ${e.message}`); }
-  E.ventes = d.ventes ? d.ventes.ventes : []; if (d.reglages && d.reglages.tarif) E.tarif = { ...E.tarif, ...d.reglages.tarif }; const a = d.reglages && seance(d.reglages.active); E.active = a && a.date === jourISO() ? a.id : null;
+  E.ventes = d.ventes ? d.ventes.ventes : []; if (d.reglages && d.reglages.tarif) E.tarif = { ...E.tarif, ...d.reglages.tarif }; if (d.reglages && Array.isArray(d.reglages.repris)) E.repris = d.reglages.repris; const a = d.reglages && seance(d.reglages.active); E.active = a && a.date === jourISO() ? a.id : null;
   const G = new Set(); for (const f of E.fiches) clesDe(f, G); E.seances.forEach(plier); E.ventes.forEach(v => dater(v, v)); // les heures de changement restent celles du disque
   if (!d.alertes.length) pont.menage([...G]).catch(() => {}); // rien n'est effacé si une liste s'est mal relue
   await Promise.all(E.fiches.filter(f => attend(f) || f.aRelier).map(relireEncre)); muet = false;
   if (d.alertes.length) avis(`Données : ${d.alertes[0]}`, 'Fermer', () => {});
 }
 
-Object.assign(T, { E, M, pont, maj, CHAMPS, PARTIES, ARMES, CALIBRES, vierge, lues, attend, cartouches, vendues, prix, prixDe, prixVente, nomDe, cle, doutes, quoi, paire, ficheDe, seance, titreSeance, groupes, ordre, bilan, neuf, seanceOuverte,
+Object.assign(T, { E, M, pont, maj, CHAMPS, PARTIES, ARMES, CALIBRES, MENTIONS, vierge, lues, deListe, tire, attend, programme, mentionsDe, age, categorieDe, dernier, cartouches, vendues, prix, prixDe, prixVente, nomDe, cle, doutes, quoi, paire, ficheDe, seance, titreSeance, groupes, ordre, bilan, neuf, seanceOuverte,
   aller, arriver, ou, avis, image, Extrait, lire, demarrer, delier, choisir, nouvelle, versDepart, choixDe, comparer, changer, programmer, verdict, motif, meme, relireEncre, charger, enregistrer, noter, plier, deplier, dater, brut, connus, clesDe, sourdine });
 })();

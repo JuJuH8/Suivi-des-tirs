@@ -1,7 +1,7 @@
 {
   "name": "suivi-des-tirs",
   "productName": "Suivi des tirs",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Lecture des feuilles de stand, séances, munitions et ventes d'une société de tir suisse. Sans internet, sans IA.",
   "homepage": "https://github.com/JuJuH8/Suivi-des-tirs",
   "repository": {

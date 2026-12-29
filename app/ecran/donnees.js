@@ -15,7 +15,7 @@ function Periode({ d, mettre }) {
     ${!bonnes(d) && html`<p class="faute">${DATE.test(d.du) && DATE.test(d.au) ? 'La fin est avant le début.' : 'Écris deux dates complètes.'}</p>`}</fieldset>`;
 }
 const annee = () => { const a = T.bornes().annees[0]; return { du: `${a}-01-01`, au: `${a}-12-31` }; };
-const Releve = ({ r }) => html`<dl class="releve"><div><dt>${r.seances.length > 1 ? 'Séances' : 'Séance'}</dt><dd>${r.seances.length}</dd></div><div><dt>${r.tirs.length > 1 ? 'Tirs' : 'Tir'}</dt><dd>${r.tirs.length}</dd></div><div><dt>Cartouches</dt><dd>${r.cartouches}</dd></div><div><dt>CHF encaissés</dt><dd>${chf(r.cash + r.twint)}</dd></div></dl>`;
+const Releve = ({ r }) => html`<dl class="releve"><div><dt>${r.seances.length > 1 ? 'Séances' : 'Séance'}</dt><dd>${r.seances.length}</dd></div><div><dt>${r.nombre > 1 ? 'Tirs' : 'Tir'}</dt><dd>${r.nombre}</dd></div><div><dt>Cartouches</dt><dd>${r.cartouches}</dd></div><div><dt>CHF encaissés</dt><dd>${chf(r.cash + r.twint)}</dd></div></dl>`;
 
 /* ---------- Rapport Excel ---------- */
 function Rapport() {
@@ -85,7 +85,7 @@ function VoletDonnees({ onglet }) {
 }
 
 /* ---------- Réimporter ---------- */
-const compter = P => { const t = P.mieux.filter(m => m[2] === 'tirs').length, v = P.mieux.filter(m => m[2] === 'ventes').length; return { neuf: [P.seances.length && pl(P.seances.length, 'séance'), P.tirs.length && pl(P.tirs.length, 'tir'), P.ventes.length && pl(P.ventes.length, 'vente')].filter(Boolean), mieux: [t && pl(t, 'tir'), v && pl(v, 'vente'), P.mieux.length > t + v && pl(P.mieux.length - t - v, 'séance')].filter(Boolean) }; };
+const compter = P => { const t = P.mieux.filter(m => m[2] === 'tirs').length, v = P.mieux.filter(m => m[2] === 'ventes').length; return { neuf: [P.seances.length && pl(P.seances.length, 'séance'), P.tirs.length && pl(P.tirs.filter(T.tire).length || P.tirs.length, 'tir'), P.ventes.length && pl(P.ventes.length, 'vente')].filter(Boolean), mieux: [t && pl(t, 'tir'), v && pl(v, 'vente'), P.mieux.length > t + v && pl(P.mieux.length - t - v, 'séance')].filter(Boolean) }; };
 function VoletReprise() {
   const [e, setE] = useState({ q: 'choix' }), [mot, setMot] = useState(''), [tout, setTout] = useState(E.bienvenue), la = useRef(true);
   const lire = async (m, k) => { setE({ q: 'attend', m }); const c = await pont.lireCopie(k); if (!la.current) return; if (!c || c.mot === false) return setE({ q: 'mot', m, faute: 'Ce n\'est pas le bon mot de passe.' }); setE({ q: 'compare', m: { ...m, societe: c.nom || m.societe }, c, P: T.comparerCopie(c) }); }, abime = () => setE({ q: 'choix', faute: 'Ce fichier n\'est pas une copie de l\'app, ou il est abîmé.' });
@@ -107,5 +107,10 @@ function VoletReprise() {
       <p class="gris"><small>Rien de ce qui est ici n'est effacé. L'app garde les listes actuelles à part avant de commencer.</small></p>
       <div class="volet-fin"><div class="deux"><button class="btn cadre" onClick=${fermer}>Annuler</button><button class="btn plein" disabled=${P.rien && !tout} onClick=${faire}>Réimporter</button></div></div>`}<//>`;
 }
-Object.assign(T, { VoletDonnees, VoletReprise, SauvegardeEnPanne });
+/* Les séances livrées avec une version préparée pour une société : reprises au premier lancement, une seule fois */
+async function fournies() {
+  const r = E.bienvenue ? null : await pont.reprise(); if (!r || E.repris.includes(r.cle)) return;
+  try { const c = { seances: r.seances, ventes: r.ventes || [], photos: [] }, P = T.comparerCopie(c), defaire = P.rien ? null : await T.reprendre(c, P, false); E.repris.push(r.cle); await T.enregistrer(); if (defaire) avis(`${r.titre} : ${enListe(compter(P).neuf)}`, 'Annuler', defaire); } catch (e) { console.error(e); }
+}
+Object.assign(T, { VoletDonnees, VoletReprise, SauvegardeEnPanne, fournies });
 })();

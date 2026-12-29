@@ -53,7 +53,7 @@ Pour essayer sans feuille, clique sur « Essayer avec des feuilles inventées »
 
 ## Le rapport de fin d'année
 
-Clique sur « Données », choisis une année ou deux dates, et enregistre le rapport Excel. Il contient un résumé d'une page (tireurs, cartouches par calibre, caisse), puis chaque séance, chaque tir et chaque vente. Les totaux sont des formules : si tu corriges une ligne dans Excel, le résumé suit. Les numéros AVS et les dates de naissance n'y sont que si tu coches la case.
+Clique sur « Données », choisis une année ou deux dates, et enregistre le rapport Excel. Il contient un résumé d'une page (participants par catégorie d'âge, cartouches par calibre, caisse), puis chaque séance, chaque tir et chaque vente. Les totaux sont des formules : si tu corriges une ligne dans Excel, le résumé suit. Les numéros AVS et les dates de naissance n'y sont que si tu coches la case.
 
 ![Le rapport Excel entre deux dates](docs/donnees.webp)
 
@@ -95,7 +95,7 @@ Le code carré de l'étiquette donne le numéro AVS. Les lettres sont comparées
 ```bash
 npm ci
 npm start          # ouvre l'app
-npm run essais     # couleurs, liaison, copies, sauvegardes, parcours, rapport
+npm run essais     # couleurs, liaison, copies, sauvegardes, parcours, rapport, anciennes listes
 npm run mac        # fabrique le .dmg, sur un Mac
 npm run windows    # fabrique le .exe, sous Windows
 ```

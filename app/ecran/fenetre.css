@@ -56,6 +56,9 @@ html,body{height:100%;overflow:hidden}#app{height:100%;display:flex;flex-directi
 .qui .main{height:46px;width:auto;max-width:100%;object-fit:cover;object-position:0 0;border-radius:var(--r2);background:#fefefe;margin-top:4px}
 .neuf{animation:arrive 2.6s ease-out}@keyframes arrive{0%,45%{background:var(--signalpale)}}
 .total{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 26px;margin:0;padding:13px 16px 14px;border-top:1.5px solid var(--contour)}.total div{display:flex;gap:8px;align-items:baseline}.total dt{color:var(--encre2)}.total dd{margin:0;font-weight:700;font-size:18px}
+/* Un tir repris d'une liste n'a pas de feuille à montrer : une ligne plus basse, une fiche sans la colonne des photos */
+.rang.simple{grid-template-columns:8px minmax(0,1fr) auto;min-height:58px}.remarque{max-width:70ch;margin-top:5px;overflow-wrap:anywhere}
+.de-liste .dossier{grid-template-columns:minmax(0,1fr)}.de-liste .cote{border-left:0;border-top:0}.de-liste .controle{gap:4px}
 /* Fiche d'un tir : les deux feuilles restent en vue, la question et les données à côté */
 .fiche{background:var(--carte);border-radius:var(--r);box-shadow:0 0 0 1.5px var(--contour)}
 .fiche>header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 12px 12px 18px;border-radius:var(--r) var(--r) 0 0;background:var(--papier);border-bottom:1.5px solid var(--contour)}.fiche>header.c9{background:var(--papier9)}.fiche>header h2{font-size:23px}
@@ -137,6 +140,7 @@ dialog:has(.volet-fin){scroll-padding-block:60px 156px}.deux{display:flex;align-
 @container (min-width:900px){
   .accueil{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:26px 26px;align-items:start}
   .bande .cote{display:grid;grid-template-columns:minmax(0,1fr)}.noms{gap:11px}
+  .de-liste .donnees{grid-template-columns:repeat(3,minmax(0,1fr))}.de-liste .donnees section+section{border-top:0;border-left:1px solid var(--filet)}
 }
 @container (min-width:1120px){.bande .donnees{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.bande .donnees section:first-child{grid-row:span 2}.bande .donnees section+section{border-left:1px solid var(--filet)}.bande .donnees section:nth-child(2){border-top:0}.bande .noms{grid-template-columns:1fr 1fr}}
 @container (max-width:860px){.dossier,.bande .dossier{grid-template-columns:minmax(0,1fr)}.bande .deux-feuilles{justify-content:center;grid-template-columns:repeat(2,minmax(0,250px))}.deux-feuilles{position:static}.cote{border-left:0;border-top:1.5px solid var(--contour)}.compte{grid-template-columns:repeat(3,minmax(0,1fr))}.relier{grid-template-columns:240px minmax(0,1fr);gap:26px}}

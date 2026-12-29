@@ -1,5 +1,20 @@
 # Nouveautés
 
+## 1.2.0
+
+Des tirs repris d'une ancienne liste, sans photo de la feuille, et un rapport plus complet.
+
+- **Mac :** `Suivi-des-tirs-1.2.0-Mac.dmg`, pour macOS 13 ou plus récent, puce Apple ou Intel.
+- **Windows :** `Suivi-des-tirs-1.2.0-Windows.exe`, pour Windows 10 ou 11, 64 bits.
+
+Installe-la par-dessus l'ancienne : tes données restent. La marche à suivre au premier lancement est dans la [page d'accueil](https://github.com/JuJuH8/Suivi-des-tirs#t%C3%A9l%C3%A9charger).
+
+Ce qui change :
+
+- Une copie peut contenir des tirs repris d'une ancienne liste, sans photo de la feuille. L'app les affiche, les compte et les met dans le rapport. Un paiement que la liste ne donne pas s'affiche « non noté ».
+- Le rapport Excel compte les participants par catégorie d'âge, au tir obligatoire et en campagne.
+- Une séance peut avoir un commentaire, par exemple le stock compté. Il apparaît aussi dans le rapport.
+
 ## 1.1.0
 
 Les sauvegardes sont chiffrées avec un mot de passe.

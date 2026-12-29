@@ -106,6 +106,8 @@ const RECOIT = {
   /* Les photos des tirs repris, si elles ne sont pas déjà là */
   reprendrePhotos: async cles => { let n = 0; const K = new Set(cles); for (const nom of await absentes()) { const [, s, f] = nom.split('/'); if (!K.has(s + '/' + f.replace(/(?:-[inv])?\.(?:jpg|enc)$/, ''))) continue; const o = await copie.contenu(nom).catch(() => null); if (!o) continue; await stock.deposer(s, { [f]: o }); n++; } return n; },
   reprendreSociete: async () => { const s = copie && await copie.contenu('societe/societe.json'); if (!s) return null; const d = JSON.parse(s.toString('utf8')), i = async n => copie.contenu('societe/' + n); await societe.enregistrer(d, d.logo ? { logo: await i('logo.png'), petit: await i('logo-petit.png'), icone: await i('icone.png') } : null); habiller(); return societe.publique('../societe/'); },
+  /* Une version préparée pour une société peut livrer des séances à reprendre, à côté de son nom et de son logo */
+  reprise: async () => { try { return JSON.parse(await fs.readFile(path.join(RACINE, 'societe-fournie', 'reprise.json'), 'utf8')); } catch (e) { return null; } },
   figer: () => stock.figer(), fermerCopie: async () => { if (copie) await copie.fermer().catch(() => {}); copie = null; },
   societe: () => societe.publique('../societe/'),
   enregistrerSociete: async (s, fichiers) => { await societe.enregistrer(s, fichiers); habiller(); return societe.publique('../societe/'); },
