@@ -1,5 +1,18 @@
 # Nouveautés
 
+## 1.3.1
+
+Une correction, en plus du bilan de la journée arrivé avec la [version 1.3.0](https://github.com/JuJuH8/Suivi-des-tirs/releases/tag/v1.3.0).
+
+- **Mac :** `Suivi-des-tirs-1.3.1-Mac.dmg`, pour macOS 13 ou plus récent, puce Apple ou Intel.
+- **Windows :** `Suivi-des-tirs-1.3.1-Windows.exe`, pour Windows 10 ou 11, 64 bits.
+
+Installe-la par-dessus l'ancienne : tes données restent. La marche à suivre au premier lancement est dans la [page d'accueil](https://github.com/JuJuH8/Suivi-des-tirs#t%C3%A9l%C3%A9charger).
+
+Ce qui change :
+
+- Sur un disque lent, fermer l'app dans la seconde qui suivait un changement pouvait le perdre. Elle finit maintenant d'écrire avant de se fermer, sur l'ordinateur et sur le support de sauvegarde.
+
 ## 1.3.0
 
 Le bilan d'une journée, avec le stock de munitions.

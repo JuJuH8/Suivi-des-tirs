@@ -105,7 +105,7 @@ Le code carré de l'étiquette donne le numéro AVS. Les lettres sont comparées
 ```bash
 npm ci
 npm start          # ouvre l'app
-npm run essais     # couleurs, liaison, copies, sauvegardes, parcours, rapport, anciennes listes, bilan du jour, addons
+npm run essais     # couleurs, liaison, copies, sauvegardes, parcours, rapport, anciennes listes, bilan du jour, addons, fermeture
 npm run mac        # fabrique le .dmg, sur un Mac
 npm run windows    # fabrique le .exe, sous Windows
 ```

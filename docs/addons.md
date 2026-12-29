@@ -61,7 +61,7 @@ La fonction `valide` reçoit une ligne réimportée et répond si l'addon peut l
 
 - Aucune connexion : l'app refuse toute adresse extérieure. Un addon ne peut donc rien envoyer ni télécharger.
 - Les couleurs viennent du logo de la société. Utilise les variables de `app/commun/commun.css`, comme `var(--action)`, `var(--encre)` et `var(--filet)`.
-- Ajoute un essai dans `essais`. Celui de l'exemple est dans [`essais/addons.js`](../essais/addons.js).
+- Ajoute un essai dans `essais`, avec un nom comme `addon-mon-addon.js` : `npm run essais` le lance avec les autres. Celui de l'exemple est dans [`essais/addons.js`](../essais/addons.js).
 
 ## Un exemple complet
 
