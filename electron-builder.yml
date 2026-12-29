@@ -10,6 +10,8 @@ files:
   - package.json
 electronLanguages: [fr, en, de, it]
 extraResources:
+  - from: LICENSE
+    to: licences/LICENSE.txt
   - from: app/vendor/LICENCES.txt
     to: licences/LICENCES.txt
   - from: app/vendor/LICENCE-libheif.txt

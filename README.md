@@ -102,6 +102,10 @@ npm run windows    # fabrique le .exe, sous Windows
 
 À chaque envoi, GitHub refait les essais sur un Mac et un Windows, fabrique les installateurs, les installe et essaie l'app installée. Une nouvelle version dans `package.json` est publiée quand tout est juste.
 
-Les composants libres utilisés sont dans [LICENCES.txt](app/vendor/LICENCES.txt). Les feuilles et les personnes montrées ici sont inventées.
+## Licence
+
+Suivi des tirs est sous [licence MIT](LICENSE). Tu peux l'utiliser, le modifier et le redistribuer, même dans un produit payant, si tu gardes le nom de l'auteur et le texte de la licence. Il est fourni sans garantie.
+
+Les composants libres utilisés gardent leur propre licence, dans [LICENCES.txt](app/vendor/LICENCES.txt). Les feuilles et les personnes montrées ici sont inventées.
 
 Projet indépendant, sans lien avec l'armée suisse ni avec la Fédération sportive suisse de tir.

@@ -9,6 +9,7 @@
     "url": "https://github.com/JuJuH8/Suivi-des-tirs.git"
   },
   "author": "JuJuH8",
+  "license": "MIT",
   "private": true,
   "main": "app/principal.js",
   "scripts": {
