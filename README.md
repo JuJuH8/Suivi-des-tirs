@@ -2,6 +2,8 @@
 
 # Suivi des tirs
 
+> **Branche d'exemple.** C'est l'app avec un addon en plus : la [comptabilité de la munition](app/addons/comptabilite/LISEZMOI.md). La version à télécharger est sur la [branche principale](https://github.com/JuJuH8/Suivi-des-tirs), sans cet addon.
+
 Une app Mac et Windows pour les sociétés de tir suisses, pendant les tirs obligatoires et le tir en campagne. Le téléphone photographie la feuille de stand, l'ordinateur lit le nom et chaque coup, et l'app tient le compte des cartouches et des ventes.
 
 Tout se passe au stand : aucune connexion à internet, aucune IA, aucun compte à créer.
