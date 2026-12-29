@@ -1,5 +1,5 @@
 // Le stock d'une séance et le bilan du jour : saisie, écart, choix de ce qui figure dans le fichier, et ce qui reste dehors toujours dit. Personnes et chiffres inventés.
-const { ouvrir, pause, ok, jusqua } = require('./ouvrir.js'), S = require('./scenes.js'), D = require('./donnees.js'), archive = require('../app/archive.js'), fs = require('fs'), os = require('os'), path = require('path');
+const { ouvrir, pause, ok, jusqua, echec } = require('./ouvrir.js'), S = require('./scenes.js'), D = require('./donnees.js'), archive = require('../app/archive.js'), fs = require('fs'), os = require('os'), path = require('path');
 const B = path.join(os.tmpdir(), 'essai-bilan'), A = path.join(B, 'a'), C = path.join(B, 'b'), R = path.join(B, 'reponses'), V = process.env.VUES || path.join(__dirname, 'vues'), DA = path.join(A, 'Donnees'); fs.rmSync(B, { recursive: true, force: true }); fs.mkdirSync(R, { recursive: true }); fs.mkdirSync(V, { recursive: true });
 const CAL = ['GP90', 'GP11', '9mm'], JOUR = '2026-03-28', json = f => JSON.parse(fs.readFileSync(f, 'utf8')), somme = (L, f) => L.reduce((a, x) => a + f(x), 0), seance = id => json(path.join(DA, 'seances', id + '.json')), ventes = () => json(path.join(DA, 'ventes.json')).ventes, pareil = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const val = c => c.value && typeof c.value === 'object' && 'formula' in c.value ? c.result ?? 0 : c.value;
@@ -74,4 +74,4 @@ if (require.main === module) (async () => {
   // 7. L'app rouverte retrouve le stock
   await pause(1500); ({ app, fen, erreurs } = await ouvrir(A, { w: 1320, h: 880 })); await fen.waitForSelector('.titre', { timeout: 60000 }); await fen.evaluate(id => Tell.aller(`seance/${id}/stock`), id); await fen.waitForSelector('.stock'); ok('app rouverte : le stock est là', await fen.inputValue(champ('9mm', 'compté à la fin')) === String(attendu['9mm'].compte)); toutes.push(...erreurs); await app.close();
   const E = toutes.filter(e => !/diacritics|Debugger/.test(e)); ok('aucune erreur' + (E.length ? ' : ' + E.join('\n') : ''), !E.length);
-})().catch(e => { console.error('ECHEC', e); process.exit(1); });
+})().catch(echec);

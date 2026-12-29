@@ -1,5 +1,5 @@
 // Le parcours complet : premier lancement, logo, couleurs, feuilles, deux téléphones, ventes, prix, photo HEIC, relance.
-const { ouvrir, pause, jusqua, ok } = require('./ouvrir.js'), { telephone, fermer } = require('./telephone.js'), S = require('./scenes.js'), fs = require('fs'), os = require('os'), path = require('path');
+const { ouvrir, pause, jusqua, ok, echec } = require('./ouvrir.js'), { telephone, fermer } = require('./telephone.js'), S = require('./scenes.js'), fs = require('fs'), os = require('os'), path = require('path');
 const D = path.join(os.tmpdir(), 'essai-suivi-des-tirs'), V = process.env.VUES || path.join(__dirname, 'vues'), A = path.join(__dirname, '..', 'app', 'essai'); fs.mkdirSync(V, { recursive: true });
 const lire = f => JSON.parse(fs.readFileSync(path.join(D, 'Donnees', f), 'utf8')), vue = (p, n) => p.screenshot({ path: path.join(V, n + '.png') });
 (async () => {
@@ -33,4 +33,4 @@ const lire = f => JSON.parse(fs.readFileSync(path.join(D, 'Donnees', f), 'utf8')
   // 9. Enlever le logo : retour au style sombre
   await fen.click('.reglages'); await fen.click('dialog >> text=Enlever'); await fen.click('text=Enregistrer'); await jusqua(() => !lire('societe/societe.json').logo); await pause(200); ok('logo enlevé', !lire('societe/societe.json').logo && await S.jeton(fen, 'action') === 'rgb(211, 182, 131)' && await fen.isVisible('.titre svg.embleme')); await vue(fen, '10-sans-logo');
   toutes.push(...erreurs); const E = [...toutes.filter(e => !/diacritics|Debugger/.test(e)), ...[...a.erreurs, ...b.erreurs].filter(e => !/ERR_|403|Failed to load|network connection was lost|Could not connect|due to access control/i.test(e))]; ok('aucune erreur' + (E.length ? ' : ' + E.join('\n') : ''), !E.length); await app.close(); await fermer();
-})().catch(async e => { console.error('ECHEC', e); process.exit(1); });
+})().catch(echec);
