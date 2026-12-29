@@ -9,4 +9,6 @@ exports.ouvrir = async (dossier, o = {}) => {
   return { app, fen, erreurs, taille };
 };
 exports.pause = ms => new Promise(r => setTimeout(r, ms));
+/* Attend qu'une chose devienne vraie : une machine lente écrit plus tard, pas moins bien */
+exports.jusqua = async (f, ms = 15000) => { const fin = Date.now() + ms; for (;;) { try { if (await f()) return true; } catch (e) { /* pas encore */ } if (Date.now() > fin) return false; await exports.pause(50); } };
 let faux = 0; exports.ok = (n, v) => { console.log(v ? 'ok  ' : 'NON ', n); if (!v) { faux++; process.exitCode = 1; } }; exports.faux = () => faux;
