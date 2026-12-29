@@ -1,7 +1,8 @@
 // Lance l'app avec un dossier de données à part et rend { app, fen, erreurs }.
 const { _electron } = require('playwright-core'), path = require('path'), electron = () => process.env.ELECTRON || require('electron');
 exports.ouvrir = async (dossier, o = {}) => {
-  const args = [...(process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : []), '--lang=fr', ...(o.echelle ? [`--force-device-scale-factor=${o.echelle}`] : []), process.env.APP || path.join(__dirname, '..'), '--dossier=' + dossier, ...(o.arg || [])];
+  // Sur un ordinateur prêté, une autre fenêtre peut couvrir l'app : elle doit continuer à se dessiner
+  const args = [...(process.platform === 'linux' ? ['--no-sandbox', '--disable-gpu'] : []), '--lang=fr', '--disable-backgrounding-occluded-windows', ...(o.echelle ? [`--force-device-scale-factor=${o.echelle}`] : []), process.env.APP || path.join(__dirname, '..'), '--dossier=' + dossier, ...(o.arg || [])];
   const app = await _electron.launch({ executablePath: electron(), args, env: { ...process.env, HTTPS_PROXY: '', HTTP_PROXY: '' }, timeout: 90000, colorScheme: 'no-override' }), erreurs = [];
   // Chromium écrit aussi dans ce canal, à propos de la machine : seuls comptent les messages de l'app
   app.process().stderr.on('data', d => { const t = String(d); if (!/\.(?:cc|mm):\d+\]|dbus|gpu|GPU|vaapi|ozone|Gtk|gl_|angle|SharedImage|viz|sandbox|DevTools|Debugger|nodejs\.org|IMK|CoreText|Secure coding|TSM|representedObject/.test(t)) erreurs.push('principal: ' + t.slice(0, 300)); });
