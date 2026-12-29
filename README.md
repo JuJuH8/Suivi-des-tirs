@@ -59,9 +59,11 @@ Clique sur « Données », choisis une année ou deux dates, et enregistre le ra
 
 ## Sauvegarder et transmettre
 
-- **Sauvegardes :** choisis un deuxième endroit, comme une clé USB, un disque ou un dossier partagé. L'app y tient un double à jour, photos comprises, et te prévient si elle n'y arrive plus. Plusieurs ordinateurs peuvent choisir le même endroit : chacun a son double.
-- **Transmettre :** l'app met les données d'une période dans un seul fichier, avec ou sans les photos, et avec un mot de passe si tu veux.
+- **Sauvegardes :** choisis un support externe, comme un disque ou une clé USB, et un mot de passe. L'app y tient un double à jour et chiffré, photos comprises, et te prévient si elle n'y arrive plus. Plusieurs ordinateurs peuvent choisir le même support : chacun a son double.
+- **Transmettre :** l'app met les données d'une période dans un seul fichier chiffré, avec ou sans les photos.
 - **Réimporter :** ouvre une copie ou une sauvegarde sur le même ordinateur ou sur un autre. L'app montre ce qui changerait avant de le faire. Elle ajoute ce qui manque, garde la version la plus récente de chaque ligne et n'efface rien.
+
+Note le mot de passe et garde-le loin du support : personne ne peut le retrouver, l'app non plus. Tant que l'ordinateur marche, tu peux changer celui des sauvegardes sans connaître l'ancien.
 
 ## Ce que l'app lit
 
@@ -79,8 +81,9 @@ Clique sur « Données », choisis une année ou deux dates, et enregistre le ra
 
 - Tout reste dans un dossier de l'ordinateur : « Données », puis « Sauvegardes » et « Montrer les données ».
 - Les photos passent par le Wi-Fi, chiffrées avec la clé du code affiché à l'écran. Ce code change chaque jour.
-- Ce dossier et les sauvegardes contiennent des noms et des numéros AVS, sans chiffrement. Protège l'ordinateur par un mot de passe, range la clé de sauvegarde et supprime les séances dont la société n'a plus besoin.
-- Seule une copie à transmettre peut être chiffrée, avec le mot de passe que tu choisis.
+- Ce dossier contient des noms, des adresses et des numéros AVS, et l'app ne le chiffre pas. Active FileVault sur Mac ou BitLocker sous Windows : tout le disque de l'ordinateur est alors chiffré. Supprime les séances dont la société n'a plus besoin.
+- Les sauvegardes et les copies à transmettre sont chiffrées avec ton mot de passe (AES-256), sauf si tu y renonces.
+- Une sauvegarde faite avec la version 1.0.0 est en clair. L'app te le dit et la chiffre dès que tu ajoutes un mot de passe. Un logiciel de récupération peut parfois retrouver d'anciens fichiers sur une clé USB : pour n'en laisser aucun, formate-la avant d'y remettre une sauvegarde.
 - Désinstaller l'app n'efface pas ce dossier.
 
 ## Comment ça marche, sans IA

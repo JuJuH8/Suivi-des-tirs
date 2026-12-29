@@ -1,5 +1,22 @@
 # Nouveautés
 
+## 1.1.0
+
+Les sauvegardes sont chiffrées avec un mot de passe.
+
+- **Mac :** `Suivi-des-tirs-1.1.0-Mac.dmg`, pour macOS 13 ou plus récent, puce Apple ou Intel.
+- **Windows :** `Suivi-des-tirs-1.1.0-Windows.exe`, pour Windows 10 ou 11, 64 bits.
+
+Installe-la par-dessus la 1.0.0 : tes données restent. La marche à suivre au premier lancement est dans la [page d'accueil](https://github.com/JuJuH8/Suivi-des-tirs#t%C3%A9l%C3%A9charger).
+
+Ce qui change :
+
+- Le double gardé sur un disque externe ou une clé USB est chiffré : les listes, les noms, les numéros AVS et les photos.
+- Une sauvegarde faite avec la 1.0.0 est encore en clair. L'app te le dit à l'accueil et la chiffre dès que tu ajoutes un mot de passe.
+- Une copie à transmettre demande un mot de passe d'office, de huit caractères au moins.
+- Un fichier abîmé sur le support n'empêche plus de reprendre tous les autres.
+- L'app dit clairement quand un support est en lecture seule, comme un disque NTFS sur un Mac.
+
 ## 1.0.0
 
 Première version publique.

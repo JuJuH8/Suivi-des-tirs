@@ -90,7 +90,8 @@ const RECOIT = {
   dossier: () => shell.openPath(stock.racine),
   /* Sauvegardes, rapport Excel, copie en un fichier */
   sauvegarde: () => garde.etat(), sauver: async () => { await garde.faire(); return garde.etat(); }, sansSauvegarde: () => garde.choisir(null),
-  choisirSauvegarde: async () => { const f = await demander('dossier', { title: 'Où mettre les sauvegardes ?', buttonLabel: 'Choisir', properties: ['openDirectory', 'createDirectory'] }); return f ? garde.choisir(f) : null; },
+  dossierSauvegarde: async () => { support = await demander('dossier', { title: 'Où mettre les sauvegardes ?', buttonLabel: 'Choisir', properties: ['openDirectory', 'createDirectory'] }); return support; },
+  choisirSauvegarde: mot => support ? garde.choisir(support, mot) : null, protegerSauvegarde: mot => garde.proteger(mot),
   enregistrerRapport: async (nom, octets) => { const f = await destination(nom, { name: 'Classeur Excel', extensions: ['xlsx'] }); if (!f) return null; await fs.writeFile(f, Buffer.from(octets)); return montrable(f); },
   copier: async o => { const f = await destination(o.nom, { name: 'Copie de Suivi des tirs', extensions: ['tirs'] }); if (!f) return null; await stock.fini(); await archive.ecrire(f, { format: 'suivi-des-tirs', v: 1, app: VERSION, quand: new Date().toISOString(), societe: societe.etat().nom, periode: o.periode, compte: o.compte, photos: !!o.photos }, contenu(o), o.mot || ''); return montrable(f); },
   montrer: () => { if (montre) shell.showItemInFolder(montre); }, ouvrirRapport: () => montre && montre.endsWith('.xlsx') ? shell.openPath(montre) : '',
@@ -99,11 +100,11 @@ const RECOIT = {
     try { copie = await sauvegarde.ouvrir(f); return { manifeste: { ...copie.manifeste, chiffre: undefined }, chiffre: !!copie.manifeste.chiffre }; } catch (e) { return { faute: true }; }
   },
   lireCopie: async mot => {
-    if (!copie) return null; if (copie.manifeste.chiffre && !await copie.deverrouiller(String(mot || ''))) return { mot: false }; const j = async n => { const o = await copie.contenu(n); return o ? JSON.parse(o.toString('utf8')) : null; }, seances = [];
-    for (const n of copie.noms) if (n.startsWith('seances/')) { const s = await j(n); if (s && s.seance && Array.isArray(s.fiches)) seances.push(s); } const v = await j('ventes.json'); return { seances, ventes: v && Array.isArray(v.ventes) ? v.ventes : [], reglages: await j('reglages.json'), societe: copie.noms.includes('societe/societe.json'), photos: await absentes() };
+    if (!copie) return null; if (copie.manifeste.chiffre && !await copie.deverrouiller(String(mot || ''))) return { mot: false }; let abimes = 0; const j = async n => { try { const o = await copie.contenu(n); return o ? JSON.parse(o.toString('utf8')) : null; } catch (e) { abimes++; return null; } }, seances = []; // un fichier abîmé n'empêche pas de reprendre les autres
+    for (const n of copie.noms) if (n.startsWith('seances/')) { const s = await j(n); if (s && s.seance && Array.isArray(s.fiches)) seances.push(s); } const v = await j('ventes.json'), r = await j('reglages.json'), s = await j('societe/societe.json'); return { seances, ventes: v && Array.isArray(v.ventes) ? v.ventes : [], reglages: r, societe: !!s, nom: s ? String(s.nom || '') : '', photos: await absentes(), abimes };
   },
   /* Les photos des tirs repris, si elles ne sont pas déjà là */
-  reprendrePhotos: async cles => { let n = 0; const K = new Set(cles); for (const nom of await absentes()) { const [, s, f] = nom.split('/'); if (!K.has(s + '/' + f.replace(/(?:-[inv])?\.(?:jpg|enc)$/, ''))) continue; await stock.deposer(s, { [f]: await copie.contenu(nom) }); n++; } return n; },
+  reprendrePhotos: async cles => { let n = 0; const K = new Set(cles); for (const nom of await absentes()) { const [, s, f] = nom.split('/'); if (!K.has(s + '/' + f.replace(/(?:-[inv])?\.(?:jpg|enc)$/, ''))) continue; const o = await copie.contenu(nom).catch(() => null); if (!o) continue; await stock.deposer(s, { [f]: o }); n++; } return n; },
   reprendreSociete: async () => { const s = copie && await copie.contenu('societe/societe.json'); if (!s) return null; const d = JSON.parse(s.toString('utf8')), i = async n => copie.contenu('societe/' + n); await societe.enregistrer(d, d.logo ? { logo: await i('logo.png'), petit: await i('logo-petit.png'), icone: await i('icone.png') } : null); habiller(); return societe.publique('../societe/'); },
   figer: () => stock.figer(), fermerCopie: async () => { if (copie) await copie.fermer().catch(() => {}); copie = null; },
   societe: () => societe.publique('../societe/'),
@@ -111,7 +112,7 @@ const RECOIT = {
   apparence: m => { nativeTheme.themeSource = { clair: 'light', sombre: 'dark' }[m] || 'system'; } // le temps d'un essai dans les réglages
 };
 /* Les fenêtres « Ouvrir » et « Enregistrer » ; pendant les essais, un dossier répond à la place de la personne. */
-let montre = ''; const montrable = f => { montre = f; return { nom: path.basename(f), dossier: path.basename(path.dirname(f)) }; };
+let montre = '', support = null; const montrable = f => { montre = f; return { nom: path.basename(f), dossier: path.basename(path.dirname(f)) }; };
 async function demander(quoi, o) { if (arg('reponses')) { const f = path.join(arg('reponses'), quoi === 'dossier' ? 'cle-usb' : 'copie.tirs'); if (await fs.access(f).then(() => true, () => false)) return f; } const r = await dialog.showOpenDialog(fen, o); return r.canceled || !r.filePaths[0] ? null : r.filePaths[0]; }
 async function destination(nom, filtre) { nom = String(nom).replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120); if (arg('reponses')) return path.join(arg('reponses'), nom); const r = await dialog.showSaveDialog(fen, { defaultPath: path.join(app.getPath('documents'), nom), filters: [filtre], buttonLabel: 'Enregistrer' }); return r.canceled || !r.filePath ? null : r.filePath; }
 /* Les photos de la copie qui ne sont pas encore ici */

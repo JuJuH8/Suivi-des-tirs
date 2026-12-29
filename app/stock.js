@@ -3,6 +3,9 @@
 const fs = require('node:fs/promises'), path = require('node:path');
 const NOM = /^(?:seances\/[\w-]{1,60}|ventes|reglages)\.json$/, CLE = /^[\w-]{1,60}$/, FICHIER = /^[\w-]{1,60}(?:-[inv])?\.(?:jpg|enc)$/, JOUR = /^\d{4}-\d\d-\d\d$/;
 
+/* Sous Windows, un antivirus peut tenir le fichier un instant : on insiste avant d'abandonner */
+async function remplacer(t, cible) { for (let k = 0; ; k++) try { await fs.rename(t, cible); return; } catch (e) { if (k > 11 || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e; await new Promise(r => setTimeout(r, 15 * 2 ** Math.min(k, 6))); } }
+
 module.exports = function stock(racine) {
   const p = (...a) => path.join(racine, ...a), photos = p('photos'), sauvegardes = p('sauvegardes');
   let file = Promise.resolve(); // une écriture après l'autre
@@ -11,8 +14,7 @@ module.exports = function stock(racine) {
   async function poser(cible, contenu) {
     const t = cible + '.' + process.pid + '.nouveau'; await fs.mkdir(path.dirname(cible), { recursive: true });
     const h = await fs.open(t, 'w'); try { await h.writeFile(contenu); await h.sync(); } finally { await h.close(); }
-    // Sous Windows, un antivirus peut tenir le fichier un instant : on insiste avant d'abandonner
-    for (let k = 0; ; k++) try { await fs.rename(t, cible); return; } catch (e) { if (k > 11 || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e; await new Promise(r => setTimeout(r, 15 * 2 ** Math.min(k, 6))); }
+    await remplacer(t, cible);
   }
   /* Un fichier illisible n'efface rien : il est mis de côté, et la dernière sauvegarde lisible prend sa place. */
   async function lire(nom, alertes) {
@@ -59,3 +61,4 @@ module.exports = function stock(racine) {
   }
   return { racine, charger, ecrire, effacer, deposer, chemin, menage, sauvegarder, figer, fini: () => file };
 };
+module.exports.remplacer = remplacer;

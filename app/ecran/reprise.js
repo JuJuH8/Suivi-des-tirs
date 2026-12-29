@@ -11,7 +11,7 @@ const vente = v => v && ID.test(v.id) && JOUR.test(v.date) && CALIBRES.includes(
 
 function comparerCopie(c) {
   E.seances.forEach(plier); E.ventes.forEach(v => dater(v, v)); // l'état d'ici, à jour
-  const P = { seances: [], tirs: [], ventes: [], mieux: [], pareil: { tirs: 0, ventes: 0 }, ici: 0, abime: 0, cles: new Set(), photos: 0 }, dedans = new Map();
+  const P = { seances: [], tirs: [], ventes: [], mieux: [], pareil: { tirs: 0, ventes: 0 }, ici: 0, abime: c.abimes || 0, cles: new Set(), photos: 0 }, dedans = new Map();
   const interieur = (f, h) => { if (f.suite) { dedans.set(f.suite.id, h); interieur(f.suite, h); } for (let a = f.avant; a; a = a.avant) if (a.suite) { dedans.set(a.suite.id, h); interieur(a.suite, h); } }; E.fiches.forEach(f => interieur(f, f));
   const trier = (x, l, neuf, sorte) => { if (!l) neuf.push(x.o); else if (connus.get(l.id) === brut(x.t)) sorte && P.pareil[sorte]++; else if ((x.t.m || 0) > (l.m || 0)) P.mieux.push([l, x.o, sorte]); else if (sorte) P.ici++; };
   for (const d of c.seances) {
