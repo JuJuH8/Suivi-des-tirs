@@ -56,6 +56,11 @@ html,body{height:100%;overflow:hidden}#app{height:100%;display:flex;flex-directi
 .qui .main{height:46px;width:auto;max-width:100%;object-fit:cover;object-position:0 0;border-radius:var(--r2);background:#fefefe;margin-top:4px}
 .neuf{animation:arrive 2.6s ease-out}@keyframes arrive{0%,45%{background:var(--signalpale)}}
 .total{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 26px;margin:0;padding:13px 16px 14px;border-top:1.5px solid var(--contour)}.total div{display:flex;gap:8px;align-items:baseline}.total dt{color:var(--encre2)}.total dd{margin:0;font-weight:700;font-size:18px}
+/* Le stock du jour : deux nombres à écrire par calibre, le reste se calcule */
+.seance .onglets.trois{max-width:480px}.stock{overflow-x:auto;max-width:900px}.stock table{width:100%;border-collapse:collapse;text-align:right}
+.stock thead th{padding:11px 14px 9px;font-size:14px;line-height:1.2;color:var(--encre2)}.stock tbody tr{border-top:1px solid var(--filet)}.stock tbody tr:first-child{border-top:1.5px solid var(--contour)}.stock tr.c9{background:var(--papier9)}
+.stock tbody th,.stock td{padding:11px 14px;font-size:17px;line-height:44px;vertical-align:top;white-space:nowrap}.stock th:first-child{text-align:left;padding-left:16px}.stock .saisir{width:112px;line-height:1.3;text-align:right}
+.stock .lien{display:block;margin:1px 0 -6px auto;min-height:32px;font-size:14px;line-height:1.2;text-align:right}.stock .signal{line-height:1.38}.stock .saisir::placeholder{color:var(--encre2);opacity:1}.stock .tenu{display:block;margin:3px 0 -3px;line-height:1.25}.stock .juste{display:inline-flex;align-items:center;gap:5px;font-weight:700}
 /* Un tir repris d'une liste n'a pas de feuille à montrer : une ligne plus basse, une fiche sans la colonne des photos */
 .rang.simple{grid-template-columns:8px minmax(0,1fr) auto;min-height:58px}.remarque{max-width:70ch;margin-top:5px;overflow-wrap:anywhere}
 .de-liste .dossier{grid-template-columns:minmax(0,1fr)}.de-liste .cote{border-left:0;border-top:0}.de-liste .controle{gap:4px}
@@ -127,6 +132,7 @@ dialog:has(.volet-fin){scroll-padding-block:60px 156px}.deux{display:flex;align-
 .donnees-bouton{display:flex;align-items:center;gap:8px}.onglets.trois{grid-template-columns:repeat(3,1fr);max-width:none}.donnees-volet .volet-corps{min-height:430px;align-content:start}.donnees-volet .volet-fin{align-self:end}.donnees-volet .volet-corps:has(.volet-fin){grid-auto-rows:auto;align-content:space-between}
 .periode{margin-top:11px}.releve{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:6px 18px;margin:0;padding:12px 15px 13px;border-radius:var(--r);background:var(--creux)}.releve div{display:flex;flex-direction:column-reverse}.releve dt{font-size:14px;color:var(--encre2);white-space:nowrap}.releve dd{margin:0;font-size:23px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .reserves{padding:10px 14px 12px;border-radius:var(--r);background:var(--signalpale)}.reserves ul{margin:4px 0 0;padding-left:19px;line-height:1.45}
+.parts .cocher{width:100%;min-height:50px;padding:5px 0;line-height:1.25}.parts small{display:block;margin-top:1px;font-weight:400}.sans-stock{display:flex;align-items:center;flex-wrap:wrap;gap:0 10px;margin-top:5px}.complet{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--juste)}.complet svg{flex:none}
 .options{display:grid}.options .cocher{line-height:1.25}.options .saisir{margin:3px 0 6px}
 .volet-corps .gestes{align-items:center;gap:8px 12px}.volet-corps .gestes .btn,.suite .btn{width:auto;min-height:46px;padding:6px 16px;font-size:16px;gap:9px}
 .fait{display:grid;gap:18px;padding:12px 0 4px}.fait p,.sauve p:first-child,.copie-titre{display:flex;gap:11px;align-items:flex-start;overflow-wrap:anywhere}.fait svg,.sauve svg,.copie-titre svg{flex:none}.fait b,.fait small,.sauve b,.sauve small,.copie-titre b,.copie-titre small{display:block}.fait b,.sauve b,.copie-titre b{font-size:18px;line-height:1.25}

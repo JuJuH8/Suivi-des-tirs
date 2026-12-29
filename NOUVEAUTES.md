@@ -1,5 +1,22 @@
 # Nouveautés
 
+## 1.3.0
+
+Le bilan d'une journée, avec le stock de munitions.
+
+- **Mac :** `Suivi-des-tirs-1.3.0-Mac.dmg`, pour macOS 13 ou plus récent, puce Apple ou Intel.
+- **Windows :** `Suivi-des-tirs-1.3.0-Windows.exe`, pour Windows 10 ou 11, 64 bits.
+
+Installe-la par-dessus l'ancienne : tes données restent. La marche à suivre au premier lancement est dans la [page d'accueil](https://github.com/JuJuH8/Suivi-des-tirs#t%C3%A9l%C3%A9charger).
+
+Ce qui change :
+
+- Une séance a son bilan Excel, « Bilan du jour » : tirs obligatoires, tirs en campagne, coups d'essai et caisse, stock. Tu coches ce que tu veux sortir.
+- Si des tirs ne figurent pas dans le bilan, l'app le dit avant d'enregistrer, et le fichier aussi.
+- L'onglet « Stock » d'une séance prend deux nombres par calibre, au départ et à la fin. L'app calcule ce qui devrait rester et l'écart.
+- Le rapport de fin d'année contient ce stock, séance par séance.
+- Pour qui modifie le code : un dossier déposé dans `app/addons` ajoute un écran ou un encart à l'app. Le [guide des addons](https://github.com/JuJuH8/Suivi-des-tirs/blob/main/docs/addons.md) l'explique, avec un exemple.
+
 ## 1.2.0
 
 Des tirs repris d'une ancienne liste, sans photo de la feuille, et un rapport plus complet.

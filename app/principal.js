@@ -22,16 +22,23 @@ let prete = false; const retenus = [];
 const dire = (canal, m) => { if (canal === 'tel' && !prete) return void retenus.push(m); if (fen && !fen.isDestroyed()) fen.webContents.send(canal, m); };
 const jour = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
 
+/* Les addons livrés avec l'app : un dossier chacun dans « addons », avec addon.js et, s'il le faut, addon.css. La page les charge avant de démarrer. */
+const ADDONS = arg('addons') || path.join(RACINE, 'addons');
+async function avecAddons(page) {
+  const la = f => fs.access(path.join(ADDONS, f)).then(() => true, () => false), L = []; for (const n of (await fs.readdir(ADDONS).catch(() => [])).filter(n => /^[\w-]{1,40}$/.test(n)).sort()) if (await la(n + '/addon.js')) L.push([n, await la(n + '/addon.css')]);
+  return page.replace('<!-- styles des addons -->', L.filter(a => a[1]).map(([n]) => `<link rel="stylesheet" href="../addons/${n}/addon.css">`).join('\n')).replace('<!-- addons -->', L.map(([n]) => `<script src="../addons/${n}/addon.js"></script>`).join('\n'));
+}
+
 /* Seuls les fichiers de l'app et les photos du dossier de données peuvent s'afficher. */
 async function servir(req) {
   const u = new URL(req.url), non = new Response('', { status: 404 }); let f = null;
   if (u.host === 'app' && u.pathname.startsWith('/photos/')) { const [, , s, n] = u.pathname.split('/'); f = stock.chemin(s || '', n || ''); }
   else if (u.host === 'app' && u.pathname.startsWith('/societe/')) {
     const n = path.basename(u.pathname), d = societe.fichier(n, '../societe/'); return d ? new Response(d, { headers: { 'Content-Type': TYPES[path.extname(n)], 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } }) : non;
-  } else if (u.host === 'app') { const r = path.normalize(decodeURIComponent(u.pathname)).replace(/^[/\\]+/, ''); if (/^(ecran|commun|vendor|moteur|essai)[/\\][\w./\\-]+$/.test(r) && !r.includes('..')) f = path.join(RACINE, r); }
+  } else if (u.host === 'app') { const r = path.normalize(decodeURIComponent(u.pathname)).replace(/^[/\\]+/, ''); if (/^(ecran|commun|vendor|moteur|essai|addons)[/\\][\w./\\-]+$/.test(r) && !r.includes('..')) f = /^addons/.test(r) ? path.join(ADDONS, r.slice(7)) : path.join(RACINE, r); }
   if (!f) return non;
   try {
-    const d = await fs.readFile(f), h = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': u.pathname.startsWith('/photos/') ? 'max-age=31536000, immutable' : 'no-cache' };
+    let d = await fs.readFile(f); if (f === path.join(RACINE, 'ecran', 'index.html')) d = await avecAddons(d.toString('utf8')); const h = { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': u.pathname.startsWith('/photos/') ? 'max-age=31536000, immutable' : 'no-cache' };
     const eval1 = f.endsWith('travailleur.js') ? " 'unsafe-eval'" : ''; // les décodeurs compilés en ont besoin, à part de l'écran
     if (/\.(html|js)$/.test(f)) h['Content-Security-Policy'] = `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'${eval1}; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data:; base-uri 'none'; form-action 'none'`;
     return new Response(d, { headers: h });
@@ -101,7 +108,7 @@ const RECOIT = {
   },
   lireCopie: async mot => {
     if (!copie) return null; if (copie.manifeste.chiffre && !await copie.deverrouiller(String(mot || ''))) return { mot: false }; let abimes = 0; const j = async n => { try { const o = await copie.contenu(n); return o ? JSON.parse(o.toString('utf8')) : null; } catch (e) { abimes++; return null; } }, seances = []; // un fichier abîmé n'empêche pas de reprendre les autres
-    for (const n of copie.noms) if (n.startsWith('seances/')) { const s = await j(n); if (s && s.seance && Array.isArray(s.fiches)) seances.push(s); } const v = await j('ventes.json'), r = await j('reglages.json'), s = await j('societe/societe.json'); return { seances, ventes: v && Array.isArray(v.ventes) ? v.ventes : [], reglages: r, societe: !!s, nom: s ? String(s.nom || '') : '', photos: await absentes(), abimes };
+    for (const n of copie.noms) if (n.startsWith('seances/')) { const s = await j(n); if (s && s.seance && Array.isArray(s.fiches)) seances.push(s); } const v = await j('ventes.json'), r = await j('reglages.json'), s = await j('societe/societe.json'); return { seances, ventes: v && Array.isArray(v.ventes) ? v.ventes : [], listes: v || {}, reglages: r, societe: !!s, nom: s ? String(s.nom || '') : '', photos: await absentes(), abimes };
   },
   /* Les photos des tirs repris, si elles ne sont pas déjà là */
   reprendrePhotos: async cles => { let n = 0; const K = new Set(cles); for (const nom of await absentes()) { const [, s, f] = nom.split('/'); if (!K.has(s + '/' + f.replace(/(?:-[inv])?\.(?:jpg|enc)$/, ''))) continue; const o = await copie.contenu(nom).catch(() => null); if (!o) continue; await stock.deposer(s, { [f]: o }); n++; } return n; },
@@ -122,7 +129,7 @@ const absentes = async () => { const L = []; for (const nom of copie ? copie.nom
 /* Le contenu d'une copie, fichier par fichier */
 async function* contenu(o) {
   const lire = f => fs.readFile(path.join(stock.racine, f)).catch(() => null), ok = id => /^[\w-]{1,60}$/.test(id);
-  for (const id of o.seances.filter(ok)) { const d = await lire(`seances/${id}.json`); if (d) yield [`seances/${id}.json`, d]; } yield ['ventes.json', JSON.stringify({ v: 1, ventes: o.ventes })]; yield ['reglages.json', JSON.stringify({ v: 1, tarif: o.tarif })];
+  for (const id of o.seances.filter(ok)) { const d = await lire(`seances/${id}.json`); if (d) yield [`seances/${id}.json`, d]; } yield ['ventes.json', JSON.stringify({ ...o.listes, v: 1, ventes: o.ventes })]; yield ['reglages.json', JSON.stringify({ v: 1, tarif: o.tarif })];
   for (const n of ['societe.json', 'logo.png', 'logo-petit.png', 'icone.png']) { const d = await lire('societe/' + n); if (d) yield ['societe/' + n, d]; }
   for (const c of o.photos || []) { const [id, k] = c.split('/'); for (const fin of ['.jpg', '-v.jpg', '-i.jpg', '-n.jpg', '.enc']) { const d = stock.chemin(id, k + fin) && await lire(`photos/${id}/${k + fin}`); if (d) yield [`photos/${id}/${k + fin}`, d]; } }
 }

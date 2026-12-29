@@ -1,10 +1,9 @@
-/* Les données : le rapport Excel, les sauvegardes, la copie à transmettre et sa reprise dans une autre app. */
+/* Les données : le rapport de l'année, le bilan d'une séance, les sauvegardes, la copie à transmettre et sa reprise dans une autre app. */
 (() => {
 'use strict';
-const { html, useState, useEffect, useRef } = htmPreact, T = self.Tell, { E, pont, maj, ico, ORDI, chf, pl, jourISO, dateCourte, avis, Volet, Puce, Case, fermer } = T;
+const { html, useState, useEffect, useRef } = htmPreact, T = self.Tell, { E, pont, maj, ico, ORDI, chf, pl, jourISO, dateCourte, dateLongue, enListe, stockDe, ditEcart, aller, seance, avis, Volet, Puce, Case, fermer } = T;
 const DATE = /^\d{4}-\d\d-\d\d$/, bonnes = d => DATE.test(d.du) && DATE.test(d.au) && d.du <= d.au;
 const instant = t => { const d = new Date(t), j = jourISO(d); return `${j === jourISO() ? 'aujourd\'hui' : 'le ' + dateCourte(j)} à ${d.toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })}`; };
-const enListe = L => L.length > 1 ? `${L.slice(0, -1).join(', ')} et ${L[L.length - 1]}` : L[0] || '';
 const Fait = ({ r, quoi, ouvrir, encore }) => html`<div class="fait" role="status"><p><span class="juste">${ico.oui(22)}</span><span><b>${quoi}</b><small class="gris">${r.nom}, dans le dossier « ${r.dossier} »</small></span></p><div class="gestes">${ouvrir && html`<button class="btn plein" onClick=${() => pont.ouvrirRapport()}>${ouvrir}</button>`}<button class=${'btn ' + (ouvrir ? 'cadre' : 'plein')} onClick=${() => pont.montrer()}>${ico.dossier(19)}Montrer le fichier</button><button class="lien" onClick=${encore}>Retour</button></div></div>`;
 
 /* Du premier au dernier jour : les années où il s'est passé quelque chose, ou deux dates au choix */
@@ -18,12 +17,14 @@ const annee = () => { const a = T.bornes().annees[0]; return { du: `${a}-01-01`,
 const Releve = ({ r }) => html`<dl class="releve"><div><dt>${r.seances.length > 1 ? 'Séances' : 'Séance'}</dt><dd>${r.seances.length}</dd></div><div><dt>${r.nombre > 1 ? 'Tirs' : 'Tir'}</dt><dd>${r.nombre}</dd></div><div><dt>Cartouches</dt><dd>${r.cartouches}</dd></div><div><dt>CHF encaissés</dt><dd>${chf(r.cash + r.twint)}</dd></div></dl>`;
 
 /* ---------- Rapport Excel ---------- */
+/* Prépare le classeur et demande où l'enregistrer */
+async function sortir(r, avs, nom, setEtat) {
+  setEtat({ occupe: true }); try { const o = await T.classeur(r, avs), f = await pont.enregistrerRapport(nom, o); setEtat(f ? { fait: f } : {}); }
+  catch (e) { console.error(e); setEtat({ faute: /EBUSY|EPERM|EACCES/.test(e.message) ? 'Ce fichier est ouvert dans Excel ou protégé. Ferme-le, ou choisis un autre nom.' : `Le ${r.jour ? 'bilan' : 'rapport'} n'a pas pu être enregistré. Vérifie la place libre.` }); }
+}
 function Rapport() {
   const [d, setD] = useState(() => ({ ...annee(), avs: false, essai: !E.seances.some(s => !s.essai) && !E.ventes.length })), [etat, setEtat] = useState({}), mettre = p => { setD(d => ({ ...d, ...p })); setEtat({}); }, r = bonnes(d) ? T.releve(d) : null, vide = !r || (!r.tirs.length && !r.ventes.length);
-  async function faire() {
-    setEtat({ occupe: true }); try { const o = await T.classeur(r, d.avs), f = await pont.enregistrerRapport(`Tirs et ventes ${T.nomPeriode(r)}.xlsx`, o); setEtat(f ? { fait: f } : {}); }
-    catch (e) { console.error(e); setEtat({ faute: /EBUSY|EPERM|EACCES/.test(e.message) ? 'Ce fichier est ouvert dans Excel ou protégé. Ferme-le, ou choisis un autre nom.' : 'Le rapport n\'a pas pu être enregistré. Vérifie la place libre.' }); }
-  }
+  const faire = () => sortir(r, d.avs, `Tirs et ventes ${T.nomPeriode(r)}.xlsx`, setEtat);
   if (etat.fait) return html`<${Fait} r=${etat.fait} quoi="Rapport enregistré" ouvrir="Ouvrir le rapport" encore=${() => setEtat({})} />`;
   return html`<${Periode} d=${d} mettre=${mettre} />
     ${r && (vide ? html`<p class="gris">Rien entre ces deux dates.</p>` : html`<${Releve} r=${r} />`)}
@@ -31,6 +32,26 @@ function Rapport() {
     <div class="options"><${Case} on=${d.avs} change=${avs => mettre({ avs })}>Avec les numéros AVS et les dates de naissance<//>${r && r.essai && html`<${Case} on=${d.essai} change=${essai => mettre({ essai })}>Avec les feuilles inventées de l'essai<//>`}</div>
     ${etat.faute && html`<p class="faute" role="alert">${etat.faute}</p>`}
     <div class="volet-fin"><button class="btn plein" disabled=${vide || etat.occupe} onClick=${faire}>${ico.excel(20)}${etat.occupe ? 'Le rapport se prépare…' : 'Enregistrer le rapport Excel'}</button></div>`;
+}
+
+/* ---------- Bilan d'une séance ---------- */
+/* On coche ce qui doit y figurer ; ce qui reste dehors est dit ici, avant d'enregistrer, et dans le fichier. */
+function VoletBilan({ s }) {
+  const [d, setD] = useState({ to: true, tc: true, essais: true, stock: true, avs: false }), [etat, setEtat] = useState({}), mettre = p => { setD(d => ({ ...d, ...p })); setEtat({}); };
+  const plein = T.releve({ jour: s }), a = T.parties(plein), r = T.garder(plein, d), m = r.montre, vide = !r.tirs.length && !r.ventes.length && !r.stock.length, combien = (L, k) => L.filter(t => t[k]).length, obl = combien(plein.tirs, 'obl'), rep = combien(plein.tirs, 'rep');
+  const vus = d.essais ? r : plein, essais = vus.ventes.reduce((n, v) => n + (v.quoi === 'Coups d\'essai' ? v.n : 0), 0), encaisse = vus.cash + vus.twint, G = stockDe(s).filter(x => x.suivi);
+  const lignes = [a.to && ['to', 'Tirs obligatoires', [obl && String(obl), rep && pl(rep, 'répétition')].filter(Boolean).join(', et ')], a.tc && ['tc', 'Tirs en campagne', String(combien(plein.tirs, 'camp'))],
+    a.essais && ['essais', 'Coups d\'essai et caisse', vus.ventes.length ? [essais && pl(essais, 'coup'), vus.libres && pl(vus.libres, 'vente'), encaisse && `${chf(encaisse)} CHF encaissés`].filter(Boolean).join(', ') || 'rien d\'encaissé' : 'aucun sur les tirs choisis'],
+    a.stock && ['stock', 'Stock de munitions', G.map(x => `${x.cal} : ${x.ecart !== null ? ditEcart(x.ecart).toLowerCase() : x.attendu !== null ? `reste ${x.attendu}` : `${x.compte} comptées`}`).join(', ')]].filter(Boolean);
+  const faire = () => sortir(r, d.avs, `Bilan ${s.date}${r.nom ? `, ${r.nom}` : ''}.xlsx`, setEtat);
+  return html`<${Volet} titre=${`Bilan du ${dateLongue(s.date).toLowerCase()}`} classe="bilan-volet">${etat.fait ? html`<${Fait} r=${etat.fait} quoi="Bilan enregistré" ouvrir="Ouvrir le bilan" encore=${() => setEtat({})} />` : html`
+    <fieldset><legend>Ce qui y figure</legend><div class="parts">${lignes.map(([k, t, detail]) => html`<${Case} key=${k} on=${d[k]} change=${on => mettre({ [k]: on })}><b>${t}<small class="gris">${detail}</small></b><//>`)}</div>
+      ${!a.stock && html`<p class="sans-stock"><small class="gris">Le stock de munitions n'est pas noté pour cette séance.</small><button class="lien" onClick=${() => { fermer(); aller(`seance/${s.id}/stock`); }}>Le noter</button></p>`}</fieldset>
+    ${vide ? html`<p class="gris">Choisis au moins une partie.</p>` : r.absents.length ? html`<div class="reserves" role="status"><b>N'apparaîtront pas</b><p>${T.manque(r)}.${m.stock ? ' Le stock compte quand même toutes les cartouches du jour.' : ''}</p></div>` : html`<p class="complet" role="status">${ico.oui(19)}Tout ce qui est noté dans cette séance y figure.</p>`}
+    ${!vide && T.reserves(r).length > 0 && html`<div class="reserves"><b>À régler avant de sortir le bilan</b><ul>${T.reserves(r).map(t => html`<li key=${t}>${t}</li>`)}</ul></div>`}
+    ${plein.tirs.some(t => t.avs || t.naissance) && html`<div class="options"><${Case} on=${d.avs} change=${avs => mettre({ avs })}>Avec les numéros AVS et les dates de naissance<//></div>`}
+    ${etat.faute && html`<p class="faute" role="alert">${etat.faute}</p>`}
+    <div class="volet-fin"><button class="btn plein" disabled=${vide || etat.occupe} onClick=${faire}>${ico.excel(20)}${etat.occupe ? 'Le bilan se prépare…' : 'Enregistrer le bilan Excel'}</button></div>`}<//>`;
 }
 
 /* ---------- Sauvegardes ---------- */
@@ -63,10 +84,10 @@ const SauvegardeEnPanne = () => { const s = E.sauvegarde, clair = !s.chiffre && 
 
 /* ---------- Transmettre ---------- */
 function Copie() {
-  const tout = () => { const B = T.bornes(); return { du: B.min, au: B.max }; }, [d, setD] = useState(() => ({ ...tout(), photos: true, cle: true, mot: '' })), [etat, setEtat] = useState({}), champ = useRef(), mettre = p => { setD(d => ({ ...d, ...p })); setEtat({}); }, r = bonnes(d) ? T.releve(d) : null, vide = !r || (!r.tirs.length && !r.ventes.length && !r.aRelier), court = d.cle && d.mot.trim().length < COURT;
+  const tout = () => { const B = T.bornes(); return { du: B.min, au: B.max }; }, [d, setD] = useState(() => ({ ...tout(), photos: true, cle: true, mot: '' })), [etat, setEtat] = useState({}), champ = useRef(), mettre = p => { setD(d => ({ ...d, ...p })); setEtat({}); }, r = bonnes(d) ? T.releve(d) : null, vide = !r || (!r.tirs.length && !r.ventes.length && !r.aRelier && !T.aCote().some(x => !x.date || (x.date >= d.du && x.date <= d.au))), court = d.cle && d.mot.trim().length < COURT;
   async function faire() {
     setEtat({ occupe: true }); await T.enregistrer(); const dedans = x => x.date >= d.du && x.date <= d.au, S = new Set(E.seances.filter(s => !s.essai && dedans(s)).map(s => s.id)), G = new Set(); for (const f of E.fiches) if (S.has(f.seance)) T.clesDe(f, G);
-    try { const f = await pont.copier({ nom: `Suivi des tirs, copie du ${jourISO()}.tirs`, seances: [...S], ventes: E.ventes.filter(dedans), tarif: E.tarif, photos: d.photos ? [...G] : null, mot: d.cle ? d.mot.trim() : '', periode: { du: d.du, au: d.au } }); setEtat(f ? { fait: f } : {}); }
+    try { const f = await pont.copier({ nom: `Suivi des tirs, copie du ${jourISO()}.tirs`, seances: [...S], ventes: E.ventes.filter(dedans), listes: Object.fromEntries(Object.entries(E.listes).map(([k, L]) => [k, L.filter(x => !x.date || dedans(x))])), tarif: E.tarif, photos: d.photos ? [...G] : null, mot: d.cle ? d.mot.trim() : '', periode: { du: d.du, au: d.au } }); setEtat(f ? { fait: f } : {}); }
     catch (e) { console.error(e); setEtat({ faute: 'La copie n\'a pas pu être enregistrée. Vérifie la place libre.' }); }
   }
   if (etat.fait) return html`<${Fait} r=${etat.fait} quoi="Copie enregistrée" encore=${() => setEtat({})} />${d.cle && html`<p class="gris">Donne le mot de passe à part, pas avec le fichier.</p>`}`;
@@ -85,7 +106,8 @@ function VoletDonnees({ onglet }) {
 }
 
 /* ---------- Réimporter ---------- */
-const compter = P => { const t = P.mieux.filter(m => m[2] === 'tirs').length, v = P.mieux.filter(m => m[2] === 'ventes').length; return { neuf: [P.seances.length && pl(P.seances.length, 'séance'), P.tirs.length && pl(P.tirs.filter(T.tire).length || P.tirs.length, 'tir'), P.ventes.length && pl(P.ventes.length, 'vente')].filter(Boolean), mieux: [t && pl(t, 'tir'), v && pl(v, 'vente'), P.mieux.length > t + v && pl(P.mieux.length - t - v, 'séance')].filter(Boolean) }; };
+const lignes = (nom, n) => { const s = T.sortes[nom] || {}; return pl(n, s.un || 'ligne d\'un addon', s.des || 'lignes d\'un addon'); }; // chaque addon nomme ses lignes
+const compter = P => { const n = k => P.mieux.filter(m => m[2] === k).length, t = n('tirs'), v = n('ventes'), A = Object.keys(E.listes).map(k => [k, n(k)]).filter(a => a[1]), s = P.mieux.filter(m => !m[2]).length; return { neuf: [P.seances.length && pl(P.seances.length, 'séance'), P.tirs.length && pl(P.tirs.filter(T.tire).length || P.tirs.length, 'tir'), P.ventes.length && pl(P.ventes.length, 'vente'), ...Object.entries(P.listes).filter(([, L]) => L.length).map(([k, L]) => lignes(k, L.length))].filter(Boolean), mieux: [t && pl(t, 'tir'), v && pl(v, 'vente'), ...A.map(a => lignes(...a)), s && pl(s, 'séance')].filter(Boolean) }; };
 function VoletReprise() {
   const [e, setE] = useState({ q: 'choix' }), [mot, setMot] = useState(''), [tout, setTout] = useState(E.bienvenue), la = useRef(true);
   const lire = async (m, k) => { setE({ q: 'attend', m }); const c = await pont.lireCopie(k); if (!la.current) return; if (!c || c.mot === false) return setE({ q: 'mot', m, faute: 'Ce n\'est pas le bon mot de passe.' }); setE({ q: 'compare', m: { ...m, societe: c.nom || m.societe }, c, P: T.comparerCopie(c) }); }, abime = () => setE({ q: 'choix', faute: 'Ce fichier n\'est pas une copie de l\'app, ou il est abîmé.' });
@@ -101,7 +123,7 @@ function VoletReprise() {
     ${q === 'mot' && html`${titre}<label class="etiq" for="mot">Mot de passe de la ${m.dossier ? 'sauvegarde' : 'copie'}</label><input id="mot" class="saisir" autocomplete="off" spellcheck=${false} autofocus value=${mot} onInput=${x => setMot(x.target.value)} onKeyDown=${x => { if (x.key === 'Enter' && mot.trim()) { x.preventDefault(); lire(m, mot.trim()).catch(abime); } }} />${e.faute && html`<p class="faute" role="alert">${e.faute}</p>`}<button class="btn plein" disabled=${!mot.trim()} onClick=${() => lire(m, mot.trim()).catch(abime)}>Ouvrir la ${m.dossier ? 'sauvegarde' : 'copie'}</button>`}
     ${q === 'attend' && html`${titre}<p class="gris" role="status">Lecture de la copie…</p>`}
     ${q === 'travail' && html`${titre}<p class="gris" role="status">Reprise des données et des photos…</p>`}
-    ${q === 'compare' && html`${titre}<dl class="compare">${n.neuf.length > 0 && html`<div><dt>À ajouter</dt><dd>${enListe(n.neuf)}</dd></div>`}${n.mieux.length > 0 && html`<div><dt>Plus récent dans la copie</dt><dd>${enListe(n.mieux)}</dd></div>`}${P.photos > 0 && html`<div><dt>Images manquantes ici</dt><dd>${P.photos}</dd></div>`}${P.pareil.tirs + P.pareil.ventes + P.ici > 0 && html`<div class="gris"><dt>Déjà ici, inchangé</dt><dd>${enListe([P.pareil.tirs && pl(P.pareil.tirs, 'tir'), P.pareil.ventes && pl(P.pareil.ventes, 'vente'), P.ici && `${pl(P.ici, 'ligne')} plus récente${P.ici > 1 ? 's' : ''} ici`].filter(Boolean))}</dd></div>`}${P.abime > 0 && html`<div><dt>Illisible, laissé de côté</dt><dd>${P.abime}</dd></div>`}</dl>
+    ${q === 'compare' && html`${titre}<dl class="compare">${n.neuf.length > 0 && html`<div><dt>À ajouter</dt><dd>${enListe(n.neuf)}</dd></div>`}${n.mieux.length > 0 && html`<div><dt>Plus récent dans la copie</dt><dd>${enListe(n.mieux)}</dd></div>`}${P.photos > 0 && html`<div><dt>Images manquantes ici</dt><dd>${P.photos}</dd></div>`}${(Object.values(P.pareil).some(Boolean) || P.ici > 0) && html`<div class="gris"><dt>Déjà ici, inchangé</dt><dd>${enListe([P.pareil.tirs && pl(P.pareil.tirs, 'tir'), P.pareil.ventes && pl(P.pareil.ventes, 'vente'), ...Object.keys(E.listes).filter(k => P.pareil[k]).map(k => lignes(k, P.pareil[k])), P.ici && `${pl(P.ici, 'ligne')} plus récente${P.ici > 1 ? 's' : ''} ici`].filter(Boolean))}</dd></div>`}${P.abime > 0 && html`<div><dt>Illisible, laissé de côté</dt><dd>${P.abime}</dd></div>`}</dl>
       ${P.rien && html`<p>Tout ce que contient cette copie est déjà ici.</p>`}
       ${c.societe && html`<${Case} on=${tout} change=${setTout}>Reprendre aussi le nom, le logo, les couleurs et les prix<//>`}
       <p class="gris"><small>Rien de ce qui est ici n'est effacé. L'app garde les listes actuelles à part avant de commencer.</small></p>
@@ -109,8 +131,13 @@ function VoletReprise() {
 }
 /* Les séances livrées avec une version préparée pour une société : reprises au premier lancement, une seule fois */
 async function fournies() {
-  const r = E.bienvenue ? null : await pont.reprise(); if (!r || E.repris.includes(r.cle)) return;
+  const r = E.bienvenue ? null : await pont.reprise(); if (!r) return; await retoucher(r.retouches || []); if (E.repris.includes(r.cle)) return;
   try { const c = { seances: r.seances, ventes: r.ventes || [], photos: [] }, P = T.comparerCopie(c), defaire = P.rien ? null : await T.reprendre(c, P, false); E.repris.push(r.cle); await T.enregistrer(); if (defaire) avis(`${r.titre} : ${enListe(compter(P).neuf)}`, 'Annuler', defaire); } catch (e) { console.error(e); }
 }
-Object.assign(T, { VoletDonnees, VoletReprise, SauvegardeEnPanne, fournies });
+/* Une valeur livrée autrefois et mieux rangée depuis : elle ne change que si personne n'y a touché entre-temps */
+async function retoucher(L) {
+  const F = []; for (const x of L) { if (E.repris.includes(x.cle)) continue; E.repris.push(x.cle); const s = seance(x.seance); if (s && Object.entries(x.si).every(([k, v]) => JSON.stringify(s[k]) === JSON.stringify(v === null ? undefined : v))) { for (const [k, v] of Object.entries(x.mettre)) s[k] = v === null ? undefined : v; F.push(x); } }
+  if (L.length) await T.enregistrer(); if (F.length) avis(F[0].dit, 'Voir', () => aller(F[0].voir));
+}
+Object.assign(T, { VoletDonnees, VoletBilan, VoletReprise, SauvegardeEnPanne, fournies });
 })();

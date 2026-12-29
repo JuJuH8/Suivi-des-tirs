@@ -51,9 +51,17 @@ Au premier lancement, donne le nom et le logo de ta société. L'app en tire ses
 
 Pour essayer sans feuille, clique sur « Essayer avec des feuilles inventées ».
 
+## Le bilan d'une journée
+
+Dans une séance, clique sur « Bilan du jour » et coche ce qui doit y figurer : tirs obligatoires, tirs en campagne, coups d'essai et caisse, stock de munitions. Avant d'enregistrer le fichier Excel, l'app te dit ce qui n'apparaîtra pas, et elle l'écrit aussi en haut du fichier.
+
+Pour le stock, note dans l'onglet « Stock » ce qu'il y a au départ et ce que tu comptes à la fin. L'app retire les cartouches de la journée et donne l'écart.
+
+![Le bilan d'une journée, avec seulement le tir en campagne](docs/bilan.webp)
+
 ## Le rapport de fin d'année
 
-Clique sur « Données », choisis une année ou deux dates, et enregistre le rapport Excel. Il contient un résumé d'une page (participants par catégorie d'âge, cartouches par calibre, caisse), puis chaque séance, chaque tir et chaque vente. Les totaux sont des formules : si tu corriges une ligne dans Excel, le résumé suit. Les numéros AVS et les dates de naissance n'y sont que si tu coches la case.
+Clique sur « Données », choisis une année ou deux dates, et enregistre le rapport Excel. Il contient un résumé d'une page (participants par catégorie d'âge, cartouches par calibre, caisse), puis chaque séance, chaque tir, chaque vente et le stock compté. Les totaux sont des formules : si tu corriges une ligne dans Excel, le résumé suit. Les numéros AVS et les dates de naissance n'y sont que si tu coches la case.
 
 ![Le rapport Excel entre deux dates](docs/donnees.webp)
 
@@ -95,12 +103,18 @@ Le code carré de l'étiquette donne le numéro AVS. Les lettres sont comparées
 ```bash
 npm ci
 npm start          # ouvre l'app
-npm run essais     # couleurs, liaison, copies, sauvegardes, parcours, rapport, anciennes listes
+npm run essais     # couleurs, liaison, copies, sauvegardes, parcours, rapport, anciennes listes, bilan du jour, addons
 npm run mac        # fabrique le .dmg, sur un Mac
 npm run windows    # fabrique le .exe, sous Windows
 ```
 
 À chaque envoi, GitHub refait les essais sur un Mac et un Windows, fabrique les installateurs, les installe et essaie l'app installée. Une nouvelle version dans `package.json` est publiée quand tout est juste.
+
+## Ajouter un addon
+
+L'app se complète sans toucher à son code : un dossier déposé dans `app/addons` ajoute un écran, un encart sur l'accueil ou ses propres données. Le [guide des addons](docs/addons.md) part d'un exemple d'une trentaine de lignes.
+
+La branche [`addon-comptabilite`](https://github.com/JuJuH8/Suivi-des-tirs/tree/addon-comptabilite) en montre un complet, un registre de la munition avec entrées, sorties et soldes. [Voir ce qu'elle change](https://github.com/JuJuH8/Suivi-des-tirs/compare/main...addon-comptabilite).
 
 ## Licence
 

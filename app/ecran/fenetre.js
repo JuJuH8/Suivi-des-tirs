@@ -1,7 +1,7 @@
 /* La fenêtre de l'ordinateur : accueil, séance, fiche d'un tir avec les feuilles d'avant et d'après. */
 (() => {
 'use strict';
-const { html, useState, useEffect, useRef } = htmPreact, T = self.Tell, { E, M, pont, maj, TO, CHAMPS, PARTIES, PAIES, ARMES, CALIBRES, COURTS, jourISO, enDate, dateLongue, dateCourte, heure, chf, pl, attend, deListe, programme, mentionsDe, age, dernier, vendues, prix, prixDe, prixVente, nomDe, cle, doutes, paire, seance, titreSeance, groupes, ordre, bilan, neuf, aller, ou, avis, ico, ORDI, nomApp, Logo, Compteur, image, Extrait, lire, delier, choisir, nouvelle, versDepart, choixDe, comparer, changer, programmer, verdict, motif } = T;
+const { html, useState, useEffect, useRef } = htmPreact, T = self.Tell, { E, M, pont, maj, TO, CHAMPS, PARTIES, PAIES, ARMES, CALIBRES, COURTS, jourISO, enDate, dateLongue, dateCourte, heure, chf, pl, attend, deListe, programme, mentionsDe, age, dernier, vendues, prix, prixDe, prixVente, nomDe, cle, doutes, paire, seance, titreSeance, groupes, ordre, bilan, stockDe, ditEcart, noterStock, dernierCompte, neuf, aller, ou, avis, ico, ORDI, nomApp, Logo, Compteur, image, Extrait, lire, delier, choisir, nouvelle, versDepart, choixDe, comparer, changer, programmer, verdict, motif } = T;
 const NOMS = { avs: 'N° AVS', grade: 'Grade', nom: 'Nom', prenom: 'Prénom', naissance: 'Date de naissance', rue: 'Adresse', lieu: 'NPA et localité' };
 const PREUVE = { avs: 'clé de contrôle juste', grade: 'grade connu', nom: 'plusieurs lectures pareilles', prenom: 'plusieurs lectures pareilles', naissance: 'date plausible', rue: 'plusieurs lectures pareilles', lieu: 'NPA et localité concordent' };
 const LIEN = { avs: 'Reliées par le numéro AVS.', nom: 'Reliées par le nom et la date de naissance.', main: 'Reliées à la main.' };
@@ -14,9 +14,9 @@ const EtatTel = () => { const n = relies().length; return html`<button class="li
 
 /* Chemin : toujours visible, l'accueil est à une touche */
 function Chemin() {
-  const { ecran, f, s } = ou(); if (ecran === 'accueil') return html`<b class="chemin">${nomApp()}</b>`;
+  const { ecran, f, s } = ou(), autre = T.ecrans[ecran]; if (ecran === 'accueil') return html`<b class="chemin">${nomApp()}</b>`;
   return html`<nav class="chemin" aria-label="Chemin"><button onClick=${() => aller('')}>${ico.maison(19)}Accueil</button>${ico.suite(13)}
-    ${f ? html`<button onClick=${() => aller('seance/' + s.id)}>${dateCourte(s.date)}</button>${ico.suite(13)}<b aria-current="page">${f.aRelier ? 'À relier' : nomDe(f)}</b>` : html`<b aria-current="page">${dateCourte(s.date)}</b>`}</nav>`;
+    ${autre ? html`<b aria-current="page">${autre.titre}</b>` : f ? html`<button onClick=${() => aller('seance/' + s.id)}>${dateCourte(s.date)}</button>${ico.suite(13)}<b aria-current="page">${f.aRelier ? 'À relier' : nomDe(f)}</b>` : html`<b aria-current="page">${dateCourte(s.date)}</b>`}</nav>`;
 }
 
 function Fenetre() {
@@ -24,10 +24,10 @@ function Fenetre() {
   return html`<header class="titre"><${Logo} t=${40} /><${Chemin} />${E.reste > 0 && html`<span class="travail" role="status"><i></i>${E.reste > 1 ? `${E.reste} photos à lire` : 'Lecture d\'une photo'}</span>`}<button class="donnees-bouton" title="Rapport Excel, sauvegardes, copies" onClick=${() => maj({ volet: { t: 'donnees' } })}>${ico.donnees(20)}<span>Données</span></button><${EtatTel} /><button class="carre reglages" aria-label="Réglages" title="Réglages" onClick=${() => maj({ volet: { t: 'reglages' } })}>${ico.reglages(23)}</button></header>
     ${E.disque && html`<p class="panne" role="alert">${ico.doute(20)}<span>Impossible d'écrire sur le disque : les derniers changements ne sont pas enregistrés. Vérifie la place libre.</span><button onClick=${() => T.enregistrer()}>Réessayer</button></p>`}
     ${E.moteur.etat === 'panne' && html`<p class="panne" role="alert">${ico.doute(20)}<span>Le lecteur ne démarre pas. Ferme et rouvre l'app.</span></p>`}
-    <main class="corps">${E.relier ? html`<${Appareiller} />` : f ? html`<${Tir} key=${f.id} f=${f} />` : s ? html`<${Seance} key=${s.id} s=${s} />` : html`<${Accueil} />`}</main>
+    <main class="corps">${E.relier ? html`<${Appareiller} />` : f ? html`<${Tir} key=${f.id} f=${f} />` : s ? html`<${Seance} key=${s.id} s=${s} />` : T.ecrans[ecran] ? html`<${T.ecrans[ecran].Page} />` : html`<${Accueil} />`}</main>
     ${E.avis && html`<div class="avis" role="status"><span>${E.avis.texte}</span><button onClick=${() => { const a = E.avis.action; maj({ avis: null }); a(); }}>${E.avis.bouton}</button></div>`}
     ${E.depose && html`<div class="depot"><div>${ico.image(44)}<b>Dépose les photos pour les lire</b></div></div>`}
-    ${v && v.t === 'seance' ? html`<${VoletSeance} s=${v.s} />` : v && v.t === 'vente' ? html`<${VoletVente} v=${v.v} />` : v && v.t === 'loupe' ? html`<${Loupe} f=${v.f} k=${v.k} />` : v && v.t === 'reglages' ? html`<${T.Reglages} />` : v && v.t === 'donnees' ? html`<${T.VoletDonnees} onglet=${v.o} />` : v && v.t === 'reprise' ? html`<${T.VoletReprise} />` : ''}`;
+    ${v && v.t === 'seance' ? html`<${VoletSeance} s=${v.s} />` : v && v.t === 'vente' ? html`<${VoletVente} v=${v.v} />` : v && v.t === 'loupe' ? html`<${Loupe} f=${v.f} k=${v.k} />` : v && v.t === 'reglages' ? html`<${T.Reglages} />` : v && v.t === 'donnees' ? html`<${T.VoletDonnees} onglet=${v.o} />` : v && v.t === 'bilan' ? html`<${T.VoletBilan} s=${v.s} />` : v && v.t === 'reprise' ? html`<${T.VoletReprise} />` : v && T.volets[v.t] ? html`<${T.volets[v.t]} ...${v} />` : ''}`;
 }
 
 /* ---------- Relier un téléphone ---------- */
@@ -57,7 +57,7 @@ function Accueil() {
   const V = [...S.filter(([s, b]) => !s.essai && b.cash + b.twint + b.offert + b.du + b.flou > 0).map(([s, b]) => ({ id: s.id, date: s.date, titre: 'Séance de tir', detail: [b.essais && pl(b.essais, 'coup d\'essai', 'coups d\'essai'), b.rep && pl(b.rep, 'répétition')].filter(Boolean).join(', '), cash: b.cash, twint: b.twint, du: b.du, flou: b.flou, aller: () => aller(`seance/${s.id}/ventes`) })),
     ...E.ventes.map(v => ({ id: v.id, date: v.date, titre: v.nom ? `Vente à ${v.nom}` : 'Vente de munitions', detail: `${v.n} cartouches ${v.cal}`, note: v.note, cash: v.paie === 'cash' ? v.n * prixVente(v) : 0, twint: v.paie === 'twint' ? v.n * prixVente(v) : 0, du: 0, flou: 0, aller: () => maj({ volet: { t: 'vente', v } }) }))].sort((a, b) => a.date < b.date ? 1 : -1);
   const an = V.length ? V[0].date.slice(0, 4) : String(new Date().getFullYear()), t = k => V.reduce((a, v) => a + (v.date.startsWith(an) ? v[k] : 0), 0); // la caisse de l'année en cours
-  return html`<${T.SauvegardeEnPanne} /><div class="accueil">
+  return html`<${T.SauvegardeEnPanne} /><div class="accueil">${T.encarts.map((X, i) => html`<${X} key=${i} />`)}
     <section aria-labelledby="t-seances"><div class="chapeau"><h2 id="t-seances">Séances de tir</h2><button class=${'btn ' + (S.length ? 'plein' : 'cadre')} onClick=${() => maj({ volet: { t: 'seance' } })}>${ico.plus(18)}Nouvelle séance</button></div>
       ${S.length ? html`<div class="liste">${S.map(([s, b]) => html`<button key=${s.id} class="ligne" onClick=${() => aller('seance/' + s.id)}><${Date2} d=${s.date} />
           <span class="qui"><b>${titreSeance(s)}</b><small class="gris">${b.lignes ? `${pl(b.tirs - b.aRelier, 'tir')}, ${pl(b.cartouches, 'cartouche')}` : 'Aucune feuille pour l\'instant'}</small></span>
@@ -73,19 +73,19 @@ function Accueil() {
 const RATE = { flou: 'pas assez nette, à reprendre', inconnue: 'feuille non reconnue', format: 'ce fichier ne s\'ouvre pas', panne: 'la lecture s\'est arrêtée' };
 const Rates = () => E.rates.length > 0 && html`<div class="rates"><b>${E.rates.length > 1 ? `${E.rates.length} photos n'ont pas pu être lues` : 'Une photo n\'a pas pu être lue'}</b><ul>${E.rates.map(r => html`<li key=${r.id}>${r.nom} : ${RATE[r.raison]}</li>`)}</ul><button class="lien" onClick=${() => maj({ rates: [] })}>Fermer</button></div>`;
 function Seance({ s }) {
-  const b = bilan(s), v = E.lieu.onglet === 'ventes', V = E.fiches.filter(f => f.seance === s.id && !f.aRelier && prix(f) > 0), cal = CALIBRES.filter(k => b.c[k] || k === 'GP90');
+  const b = bilan(s), o = E.lieu.onglet, V = E.fiches.filter(f => f.seance === s.id && !f.aRelier && prix(f) > 0), cal = CALIBRES.filter(k => b.c[k] || k === 'GP90');
   const effacer = () => { const F = E.fiches.filter(f => f.seance === s.id), active = E.active; E.seances = E.seances.filter(x => x !== s); E.fiches = E.fiches.filter(f => f.seance !== s.id); if (active === s.id) E.active = null; aller('');
     avis('Séance supprimée', 'Annuler', () => { E.seances.push(s); E.fiches.push(...F); if (active === s.id && !E.active) E.active = s.id; aller('seance/' + s.id); T.dessiner(); }); };
   return html`<div class="seance">
     <header class="chapeau"><div><h2>${dateLongue(s.date)}</h2><p class="gris">${titreSeance(s)}</p>${s.note && html`<p class="remarque">${s.note}</p>`}</div>
-      <div class="outils">${s.id === E.active ? html`<p class="recoit"><i class="point"></i>Reçoit les photos</p>` : !s.essai && html`<button class="btn cadre" onClick=${() => maj({ active: s.id, forcee: s.id })}>${ico.photo(18)}Recevoir les photos ici</button>`}<button class="btn cadre" onClick=${() => T.importer(s)}>${ico.image(18)}Lire des photos</button><button class="btn cadre carre" aria-label="Modifier la séance" onClick=${() => maj({ volet: { t: 'seance', s } })}>${ico.crayon(18)}</button></div></header>
+      <div class="outils">${s.id === E.active ? html`<p class="recoit"><i class="point"></i>Reçoit les photos</p>` : !s.essai && html`<button class="btn cadre" onClick=${() => maj({ active: s.id, forcee: s.id })}>${ico.photo(18)}Recevoir les photos ici</button>`}<button class="btn cadre" onClick=${() => T.importer(s)}>${ico.image(18)}Lire des photos</button>${(b.lignes > 0 || s.stock) && html`<button class="btn cadre" onClick=${() => maj({ volet: { t: 'bilan', s } })}>${ico.bilan(18)}Bilan du jour</button>`}<button class="btn cadre carre" aria-label="Modifier la séance" onClick=${() => maj({ volet: { t: 'seance', s } })}>${ico.crayon(18)}</button></div></header>
     <${Rates} />
     ${b.lignes > 0 && html`<div class="compte" style=${`--n:${cal.length + 2}`}>
       <div>${b.liste ? html`<b>${b.tirs - b.aRelier}</b><small>${b.tirs - b.aRelier > 1 ? 'tirs' : 'tir'}${b.rep ? `, dont ${pl(b.rep, 'répétition')}` : ''}</small>` : html`<b>${b.personnes}</b><small>${b.personnes > 1 ? 'tireurs' : 'tireur'}${b.rep ? `, ${pl(b.rep, 'répétition')}` : ''}</small>`}</div>
       ${cal.map(k => html`<div key=${k} class=${k === '9mm' ? 'c9' : ''}><b>${b.c[k]}</b><small>${b.c[k] > 1 ? 'cartouches' : 'cartouche'} ${k}</small></div>`)}
       <div><b>${chf(b.cash + b.twint)}</b><small>CHF encaissés${b.flou ? `, ${chf(b.flou)} non noté` : ''}</small></div></div>`}
-    <div class="onglets" role="tablist" aria-label="Séance">${[['', 'Tirs', b.tirs], ['/ventes', 'Ventes', V.length]].map(([k, t, n]) => html`<button key=${t} role="tab" aria-selected=${v === !!k} onClick=${() => aller('seance/' + s.id + k)}>${t} <b>${n}</b></button>`)}</div>
-    ${v ? html`<${Ventes} V=${V} b=${b} s=${s} />` : html`<${Tirs} s=${s} />`}
+    <div class="onglets trois" role="tablist" aria-label="Séance">${[['tirs', 'Tirs', b.tirs], ['ventes', 'Ventes', V.length], ['stock', 'Stock']].map(([k, t, n]) => html`<button key=${k} role="tab" aria-selected=${o === k} onClick=${() => aller('seance/' + s.id + (k === 'tirs' ? '' : '/' + k))}>${t}${n !== undefined && html` <b>${n}</b>`}</button>`)}</div>
+    ${o === 'ventes' ? html`<${Ventes} V=${V} b=${b} s=${s} />` : o === 'stock' ? html`<${Stock} s=${s} b=${b} />` : html`<${Tirs} s=${s} />`}
     <button class="lien" onClick=${effacer}>Supprimer la séance</button></div>`;
 }
 
@@ -114,6 +114,16 @@ function Ventes({ V, b, s }) {
   return html`<div class="liste">${V.slice().sort((x, y) => !!x.paie - !!y.paie || dernier(y) - dernier(x)).map(f => html`<button key=${f.id} class="ligne" onClick=${() => aller('tir/' + f.id)}><span class="qui"><b>${nomDe(f)}</b><small class="gris">${[f.essais && pl(f.essais, 'coup d\'essai', 'coups d\'essai'), f.rep && f.to.fait && `répétition, ${TO} coups`].filter(Boolean).join(' et ')}</small></span><span class="fin"><b>${chf(f.paie === 'offert' ? 0 : prix(f))}</b>${f.paie ? html`<small class="gris">${PAIES[f.paie]}</small>` : html`<${Signal}>${deListe(f) ? 'non noté' : 'à payer'}<//>`}</span>${ico.suite(16)}</button>`)}
     <dl class="total">${[['Cash', b.cash], ['Twint', b.twint], ...(b.du ? [['À encaisser', b.du]] : []), ...(b.flou ? [['Paiement non noté', b.flou]] : [])].map(([t, n]) => html`<div><dt>${t}</dt><dd>${chf(n)}</dd></div>`)}</dl></div>
     <p class="gris"><small>${pl(V.reduce((a, f) => a + vendues(f), 0), 'cartouche vendue', 'cartouches vendues')} à ${chf(prixDe(s))} CHF.</small></p>`;
+}
+
+/* Deux nombres par calibre suffisent, au départ et à la fin : les cartouches sorties sont déjà dans les tirs. */
+const entier = t => { const n = t.replace(/[\s'’]/g, ''); return n === '' ? null : /^\d{1,6}$/.test(n) ? +n : undefined; }; // « 2'150 » s'écrit aussi
+function Stock({ s, b }) {
+  const L = stockDe(s), vendues = L.filter(x => x.vendues).map(x => `${x.vendues} ${x.cal}`), ecrit = (x, k) => { const n = k === 'depart' ? x.note : x.compte; return n === null ? '' : n; };
+  const champ = (x, k, nom) => html`<input class="saisir" inputmode="numeric" autocomplete="off" aria-label=${`${x.cal}, ${nom}`} placeholder=${k === 'depart' && x.tenu !== null ? x.tenu : ''} value=${ecrit(x, k)} onInput=${e => { const n = entier(e.target.value); if (n === undefined) e.target.value = ecrit(x, k); else noterStock(s, x.cal, k, n); }} />`;
+  return html`<div class="liste stock"><table><thead><tr><th scope="col">Calibre</th><th scope="col">Au départ</th><th scope="col">Sorties</th><th scope="col">Devrait rester</th><th scope="col">Compté à la fin</th><th scope="col">Écart</th></tr></thead>
+      <tbody>${L.map(x => { const d = x.depart === null && dernierCompte(s, x.cal), n = d && d.stock[x.cal].compte; return html`<tr key=${x.cal} class=${x.cal === '9mm' ? 'c9' : ''}><th scope="row">${x.cal}</th><td>${champ(x, 'depart', 'au départ')}${d && html`<button class="lien" onClick=${() => noterStock(s, x.cal, 'depart', n)}>Reprendre ${n}, compté le ${dateCourte(d.date)}</button>`}${x.tenu !== null && x.tenu !== x.note && html`<small class="gris tenu">${x.note === null ? 'd\'après le stock' : `${x.tenu} d'après le stock`}</small>`}</td><td>${x.sorties}</td><td>${x.attendu === null ? '' : x.attendu < 0 ? html`<${Signal}>${x.attendu}<//>` : x.attendu}</td><td>${champ(x, 'compte', 'compté à la fin')}</td><td>${x.ecart === null ? '' : x.ecart ? html`<${Signal}>${ditEcart(x.ecart)}<//>` : html`<small class="juste">${ico.oui(16)}Juste</small>`}</td></tr>`; })}</tbody></table></div>
+    <p class="gris"><small>Sorties : toutes les cartouches des tirs de cette séance, coups d'essai et répétitions compris${vendues.length ? `, et les munitions vendues le même jour (${vendues.join(', ')})` : ''}.${b.aRelier ? ` ${b.aRelier > 1 ? `Les ${b.aRelier} feuilles à relier ne sont pas encore comptées` : 'La feuille à relier n\'est pas encore comptée'}.` : ''}</small></p>`;
 }
 
 /* ---------- Fiche d'un tir ---------- */
@@ -268,5 +278,5 @@ function Loupe({ f, k }) {
     <div class="grand" onClick=${autre}>${['debut', 'fin'].map(x => f[x] && html`<img key=${x} src=${image(f[x])} hidden=${face !== x} alt=${x === 'debut' ? 'Feuille d\'avant le tir' : 'Feuille d\'après le tir'} />`)}</div>
     ${deux && html`<p class="gris"><small>Clique sur la feuille pour passer de l'une à l'autre.</small></p>`}<//>`;
 }
-Object.assign(T, { Fenetre, relies, Volet, Puce, Case, fermer });
+Object.assign(T, { Fenetre, relies, Volet, Puce, Case, fermer, entier, net });
 })();

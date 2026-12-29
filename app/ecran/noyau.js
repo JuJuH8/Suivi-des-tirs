@@ -5,8 +5,21 @@ const { html } = htmPreact, M = self.Moteur, T = self.Tell, { PRIX, PRIX_LIBRE, 
 const CHAMPS = ['avs', 'grade', 'nom', 'prenom', 'naissance', 'rue', 'lieu'], PARTIES = ['to', 'tc'];
 const ARMES = { fass90: 'F ass 90', fass57: 'F ass 57', mousqueton: 'Mousqueton' }, CALIBRES = ['GP90', 'GP11', '9mm'];
 
-const E = { lieu: { ecran: 'accueil' }, relier: false, moteur: { etat: 'charge', part: 0 }, tels: [], reseau: { url: '', adresses: [] }, seances: [], fiches: [], ventes: [], active: null, neuve: null, volet: null, avis: null, vif: null, cherche: '', reste: 0, rates: [], depose: false, disque: false, forcee: null, sauvegarde: { dossier: null, dernier: 0, faute: '' }, bienvenue: !!(self.SOCIETE && SOCIETE.neuve), tarif: { tir: PRIX, libre: PRIX_LIBRE }, repris: [] };
+const E = { lieu: { ecran: 'accueil' }, relier: false, moteur: { etat: 'charge', part: 0 }, tels: [], reseau: { url: '', adresses: [] }, seances: [], fiches: [], ventes: [], listes: {}, active: null, neuve: null, volet: null, avis: null, vif: null, cherche: '', reste: 0, rates: [], depose: false, disque: false, forcee: null, sauvegarde: { dossier: null, dernier: 0, faute: '' }, bienvenue: !!(self.SOCIETE && SOCIETE.neuve), tarif: { tir: PRIX, libre: PRIX_LIBRE }, repris: [] };
 const maj = p => { Object.assign(E, p); T.dessiner(); };
+
+/* ---------- Addons ---------- */
+/* Un addon est un dossier dans « addons ». Il se déclare par Tell.addon({ … }), chaque partie étant facultative :
+   encart   un composant en haut de l'accueil
+   ecrans   { nom: { titre, Page } }, ouvert par Tell.aller('nom')
+   volets   { nom: Composant }, ouvert par Tell.maj({ volet: { t: 'nom', … } })
+   listes   { nom: { un, des, valide } } : des lignes { id, … } à lui, que l'app enregistre, sauvegarde, transmet et réimporte avec le reste
+   enStock  séance → { GP90: 1200, … }, le stock avant elle, s'il le tient à jour */
+const LISTE = /^(?!(?:ventes|tirs)$)[a-z]{1,30}$/; // un nom court, en minuscules
+Object.assign(T, { encarts: [], ecrans: {}, volets: {}, sortes: {}, enStock: null, addon: o => { for (const k of Object.keys(o.listes || {})) if (!LISTE.test(k)) throw new Error(`addon : une liste ne peut pas s'appeler « ${k} »`); Object.assign(T.ecrans, o.ecrans); Object.assign(T.volets, o.volets); Object.assign(T.sortes, o.listes); if (o.encart) T.encarts.push(o.encart); if (o.enStock) T.enStock = o.enStock; } });
+/* Les lignes d'un addon, à modifier sur place, puis Tell.dessiner(). Une app qui n'a pas l'addon garde ses lignes et les rend. */
+const liste = nom => E.listes[nom] || (E.listes[nom] = []), listesDe = v => Object.fromEntries(Object.entries(v || {}).filter(([k, L]) => LISTE.test(k) && Array.isArray(L)).map(([k, L]) => [k, L.filter(x => x && typeof x === 'object')]));
+const aCote = () => [...E.ventes, ...Object.values(E.listes).flat()]; // tout ce qui s'enregistre avec les ventes
 
 /* ---------- Une feuille, un tir ---------- */
 const vierge = p => ({ fait: false, lu: false, coups: [], passes: [], total: null, pb: [], sur: true, ...p });
@@ -41,6 +54,21 @@ function bilan(s) {
   return { lignes: L.length, tirs: L.filter(tire).length, liste: D.length, personnes: new Set(R.filter(f => !f.rep && !deListe(f)).map(f => f.avs.sur && f.avs.v ? f.avs.v : f.id)).size, rep: R.filter(f => f.rep).length, c, cartouches: somme(R, cartouches), cash: p('cash'), twint: p('twint'), offert: p('offert'), du: p('', R.filter(f => !deListe(f))), flou: p('', D), essais: somme(R, f => f.essais),
     aRelier: L.length - R.length, attend: R.filter(attend).length, doutes: R.filter(f => doutes(f).length).length, aVoir: R.filter(f => paire(f) && !f.verifie).length };
 }
+/* Le stock d'une séance : ce qu'il y avait, ce qui est sorti, ce qui devrait rester, ce qui a été compté.
+   Toutes les cartouches du jour comptent, avec les ventes de munitions de la même date (une seule fois si deux séances partagent le jour).
+   Le stock de départ peut venir d'un addon qui le tient à jour ; un nombre écrit à la main passe avant. */
+const ventesDu = s => s.essai || E.seances.find(x => x.date === s.date && !x.essai) !== s ? [] : E.ventes.filter(v => v.date === s.date);
+function stockDe(s) {
+  const b = bilan(s), V = ventesDu(s), connu = T.enStock ? T.enStock(s) : {};
+  return CALIBRES.map(cal => {
+    const { depart: note = null, compte = null } = (s.stock || {})[cal] || {}, tenu = connu[cal] === undefined ? null : connu[cal], depart = note === null ? tenu : note, vendues = V.filter(v => v.cal === cal).reduce((a, v) => a + v.n, 0), sorties = b.c[cal] + vendues, attendu = depart === null ? null : depart - sorties;
+    return { cal, depart, note, tenu, compte, tirees: b.c[cal], vendues, sorties, attendu, ecart: attendu === null || compte === null ? null : compte - attendu, suivi: note !== null || compte !== null || (tenu !== null && sorties > 0) };
+  });
+}
+const ditEcart = n => n === 0 ? 'Juste' : n > 0 ? `${n} de trop` : `${-n} ${n < -1 ? 'manquent' : 'manque'}`;
+function noterStock(s, cal, champ, n) { const x = { ...(s.stock || {})[cal], [champ]: n === null ? undefined : n }, S = { ...s.stock, [cal]: x.depart === undefined && x.compte === undefined ? undefined : x }; s.stock = Object.values(S).some(Boolean) ? S : undefined; T.dessiner(); }
+/* Le dernier comptage avant cette séance : souvent, c'est de là qu'on repart */
+const dernierCompte = (s, cal) => E.seances.filter(x => !x.essai && x.date < s.date && ((x.stock || {})[cal] || {}).compte !== undefined).sort((a, b) => a.date < b.date ? 1 : -1)[0];
 let n0 = 0; const neuf = p => p + Date.now().toString(36) + (n0++ % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 46656).toString(36).padStart(3, '0'); // deux ordinateurs ne donnent jamais le même nom
 /* La séance qui reçoit les photos. La première photo en ouvre une si besoin : au guichet, rien ne doit bloquer.
    Une séance d'un autre jour ne reçoit que si on l'a demandé aujourd'hui. */
@@ -53,13 +81,13 @@ function seanceOuverte() {
 const defil = new Map(); let ici = null, minuteur = 0; const zone = () => document.querySelector('.corps');
 function lieu(h) {
   const [a, id, o] = h.split('/');
-  if (a === 'seance' && seance(id)) return { ecran: 'seance', id, onglet: o === 'ventes' ? 'ventes' : 'tirs' };
-  return a === 'tir' && ficheDe(id) ? { ecran: 'tir', id } : { ecran: 'accueil' };
+  if (a === 'seance' && seance(id)) return { ecran: 'seance', id, onglet: o === 'ventes' || o === 'stock' ? o : 'tirs' };
+  return a === 'tir' && ficheDe(id) ? { ecran: 'tir', id } : Object.hasOwn(T.ecrans, a) ? { ecran: a, id } : { ecran: 'accueil' };
 }
 /* Ce qu'il faut afficher : un tir et sa séance, une séance, ou l'accueil si l'un des deux n'existe plus */
 function ou() {
   const l = E.lieu, f = l.ecran === 'tir' ? ficheDe(l.id) : null, s = f ? seance(f.seance) : l.ecran === 'seance' ? seance(l.id) : null;
-  return s ? { ecran: l.ecran, f, s, onglet: l.onglet } : { ecran: 'accueil' };
+  return s ? { ecran: l.ecran, f, s, onglet: l.onglet } : { ecran: Object.hasOwn(T.ecrans, l.ecran) ? l.ecran : 'accueil' };
 }
 function poser(h) {
   const avant = E.lieu, l = lieu(h), garde = defil.get(ici) || 0; ici = h;
@@ -267,7 +295,7 @@ function enregistrer() {
   const poser = (nom, t) => { if (ecrits.get(nom) === t) return; ecrits.set(nom, t); P.push(pont.ecrire(nom, t).then(() => { if (E.disque) maj({ disque: false }); }, () => { ecrits.delete(nom); if (!E.disque) maj({ disque: true }); })); };
   for (const s of E.seances) poser(`seances/${s.id}.json`, plier(s));
   for (const nom of [...ecrits.keys()]) { const m = /^seances\/(.+)\.json$/.exec(nom); if (m && !seance(m[1])) { ecrits.delete(nom); P.push(pont.effacer(m[1])); } }
-  poser('ventes.json', `{"v":1,"ventes":[${E.ventes.map(v => dater(v, v)).join()}]}`); poser('reglages.json', JSON.stringify({ v: 1, active: E.active, tarif: E.tarif, repris: E.repris.length ? E.repris : undefined })); return Promise.all(P);
+  const lignes = L => L.map(x => dater(x, x)).join(); poser('ventes.json', `{"v":1,"ventes":[${lignes(E.ventes)}]${Object.entries(E.listes).filter(([, L]) => L.length).map(([k, L]) => `,"${k}":[${lignes(L)}]`).join('')}}`); poser('reglages.json', JSON.stringify({ v: 1, active: E.active, tarif: E.tarif, repris: E.repris.length ? E.repris : undefined })); return Promise.all(P);
 }
 const sourdine = f => { muet = true; try { f(); } finally { muet = false; } };
 const noter = () => { if (!bientot && !muet) bientot = setTimeout(enregistrer, 350); };
@@ -277,13 +305,13 @@ async function relireEncre(f) { if (f.empreinte || !f.encre || !(f.debut || f.fi
 function clesDe(f, G) { if (!f) return; for (const v of [f.debut, f.fin]) if (v) G.add(v.seance + '/' + v.cle); if (f.encre && (f.debut || f.fin)) G.add((f.debut || f.fin).seance + '/' + f.encre); clesDe(f.suite, G); for (let a = f.avant; a; a = a.avant) { if (a.fin) G.add(a.fin.seance + '/' + a.fin.cle); clesDe(a.suite, G); } }
 async function charger() {
   const d = await pont.charger(); for (const s of d.seances) try { const x = deplier(s); E.seances.push(x.seance); E.fiches.push(...x.fiches); } catch (e) { d.alertes.push(`Une séance ne se relit pas : ${e.message}`); }
-  E.ventes = d.ventes ? d.ventes.ventes : []; if (d.reglages && d.reglages.tarif) E.tarif = { ...E.tarif, ...d.reglages.tarif }; if (d.reglages && Array.isArray(d.reglages.repris)) E.repris = d.reglages.repris; const a = d.reglages && seance(d.reglages.active); E.active = a && a.date === jourISO() ? a.id : null;
-  const G = new Set(); for (const f of E.fiches) clesDe(f, G); E.seances.forEach(plier); E.ventes.forEach(v => dater(v, v)); // les heures de changement restent celles du disque
+  E.ventes = d.ventes ? d.ventes.ventes : []; E.listes = listesDe(d.ventes); if (d.reglages && d.reglages.tarif) E.tarif = { ...E.tarif, ...d.reglages.tarif }; if (d.reglages && Array.isArray(d.reglages.repris)) E.repris = d.reglages.repris; const a = d.reglages && seance(d.reglages.active); E.active = a && a.date === jourISO() ? a.id : null;
+  const G = new Set(); for (const f of E.fiches) clesDe(f, G); E.seances.forEach(plier); aCote().forEach(v => dater(v, v)); // les heures de changement restent celles du disque
   if (!d.alertes.length) pont.menage([...G]).catch(() => {}); // rien n'est effacé si une liste s'est mal relue
   await Promise.all(E.fiches.filter(f => attend(f) || f.aRelier).map(relireEncre)); muet = false;
   if (d.alertes.length) avis(`Données : ${d.alertes[0]}`, 'Fermer', () => {});
 }
 
-Object.assign(T, { E, M, pont, maj, CHAMPS, PARTIES, ARMES, CALIBRES, MENTIONS, vierge, lues, deListe, tire, attend, programme, mentionsDe, age, categorieDe, dernier, cartouches, vendues, prix, prixDe, prixVente, nomDe, cle, doutes, quoi, paire, ficheDe, seance, titreSeance, groupes, ordre, bilan, neuf, seanceOuverte,
+Object.assign(T, { E, M, pont, maj, CHAMPS, PARTIES, ARMES, CALIBRES, MENTIONS, vierge, lues, deListe, tire, attend, programme, mentionsDe, age, categorieDe, dernier, cartouches, vendues, prix, prixDe, prixVente, nomDe, cle, doutes, quoi, paire, ficheDe, seance, titreSeance, groupes, ordre, bilan, ventesDu, stockDe, ditEcart, noterStock, dernierCompte, neuf, seanceOuverte, liste, listesDe, aCote,
   aller, arriver, ou, avis, image, Extrait, lire, demarrer, delier, choisir, nouvelle, versDepart, choixDe, comparer, changer, programmer, verdict, motif, meme, relireEncre, charger, enregistrer, noter, plier, deplier, dater, brut, connus, clesDe, sourdine });
 })();
