@@ -1,5 +1,5 @@
 // Les addons : l'exemple du guide marche vraiment, ses lignes voyagent avec les données, une app sans lui les garde, et un addon en panne n'empêche pas l'app de s'ouvrir.
-const { ouvrir, pause, ok, jusqua } = require('./ouvrir.js'), S = require('./scenes.js'), archive = require('../app/archive.js'), fs = require('fs'), os = require('os'), path = require('path');
+const { ouvrir, pause, ok, jusqua, echec } = require('./ouvrir.js'), S = require('./scenes.js'), archive = require('../app/archive.js'), fs = require('fs'), os = require('os'), path = require('path');
 const B = path.join(os.tmpdir(), 'essai-addons'), A = path.join(B, 'a'), C = path.join(B, 'b'), P = path.join(B, 'c'), R = path.join(B, 'reponses'), PANNE = path.join(B, 'addons'), SANS = path.join(B, 'sans'), V = process.env.VUES || path.join(__dirname, 'vues'), EXEMPLES = path.join(__dirname, '..', 'docs', 'exemples'), json = f => JSON.parse(fs.readFileSync(f, 'utf8')), pareil = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 fs.rmSync(B, { recursive: true, force: true }); fs.mkdirSync(R, { recursive: true }); fs.mkdirSync(V, { recursive: true }); fs.mkdirSync(path.join(PANNE, 'casse'), { recursive: true }); fs.writeFileSync(path.join(PANNE, 'casse', 'addon.js'), 'throw new Error("addon en panne");'); fs.mkdirSync(path.join(PANNE, 'vide')); fs.mkdirSync(SANS); fs.cpSync(path.join(EXEMPLES, 'pense-bete'), path.join(PANNE, 'pense-bete'), { recursive: true });
 const DA = path.join(A, 'Donnees'), lancer = (d, addons) => ouvrir(d, { w: 1200, h: 800, arg: ['--reponses=' + R, ...(addons ? ['--addons=' + addons] : [])] }), reprendre = async g => { await g.evaluate(() => Tell.maj({ volet: { t: 'reprise' } })); await g.waitForSelector('.compare', { timeout: 30000 }); return (await g.textContent('.compare')).replace(/\s+/g, ' '); };
@@ -20,4 +20,4 @@ const DA = path.join(A, 'Donnees'), lancer = (d, addons) => ouvrir(d, { w: 1200,
   // 3. Un addon en panne ou vide n'empêche rien
   const p = await lancer(P, PANNE); await S.premier(p.fen); ok('un addon en panne : l\'app s\'ouvre, les autres marchent', await p.fen.isVisible('.pense-bete') && p.erreurs.some(e => /addon en panne/.test(e))); ok('un dossier sans addon.js est ignoré', !(await p.fen.$('[src*="addons/vide"]'))); await p.app.close();
   const E = toutes.filter(e => !/diacritics|Debugger/.test(e)); ok('aucune erreur' + (E.length ? ' : ' + E.join('\n') : ''), !E.length);
-})().catch(e => { console.error('ECHEC', e); process.exit(1); });
+})().catch(echec);

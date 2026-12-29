@@ -32,7 +32,7 @@ jobs:
       - run: npx install-electron --no
       - run: npx playwright-core install webkit
       - name: Essais
-        run: npm run essais
+        run: caffeinate -dimsu npm run essais # l'écran ne s'endort pas pendant les essais
         env: { TELEPHONE: webkit, VUES: "${{ github.workspace }}/vues/essais" }
       - name: Fabriquer
         run: npm run mac

@@ -1,5 +1,5 @@
 // Fermer l'app, même pendant qu'elle écrit sur un disque lent : le dernier changement est gardé, sur l'ordinateur et sur le support de sauvegarde.
-const { ouvrir, pause, ok } = require('./ouvrir.js'), S = require('./scenes.js'), fs = require('fs'), os = require('os'), path = require('path');
+const { ouvrir, pause, ok, echec } = require('./ouvrir.js'), S = require('./scenes.js'), fs = require('fs'), os = require('os'), path = require('path');
 const B = path.join(os.tmpdir(), 'essai-fermeture'), A = path.join(B, 'a'), R = path.join(B, 'reponses'), CLE = path.join(R, 'cle-usb'), LENT = 300, lire = (...f) => JSON.parse(fs.readFileSync(path.join(...f), 'utf8')).ventes[0].n; fs.rmSync(B, { recursive: true, force: true }); fs.mkdirSync(CLE, { recursive: true });
 
 (async () => {
@@ -15,4 +15,4 @@ const B = path.join(os.tmpdir(), 'essai-fermeture'), A = path.join(B, 'a'), R = 
   const croix = ({ BrowserWindow }) => { setTimeout(() => BrowserWindow.getAllWindows()[0].close(), 5); }, quitter = ({ app }) => { setTimeout(() => app.quit(), 5); }, deuxFois = ({ app }) => { for (const t of [5, 60, 120]) setTimeout(() => app.quit(), t); };
   await essayer('la croix, juste après un changement', croix, { ecrit: false }); await essayer('la croix, pendant l\'écriture', croix); await essayer('« Quitter », pendant l\'écriture', quitter); await essayer('« Quitter » répété, pendant l\'écriture', deuxFois); await essayer('avec un support de sauvegarde', quitter, { support: true });
   const E = toutes.filter(e => !/diacritics|debugger/i.test(e)); ok('aucune erreur' + (E.length ? ' : ' + E.join('\n') : ''), !E.length);
-})().catch(e => { console.error('ECHEC', e); process.exit(1); });
+})().catch(echec);
