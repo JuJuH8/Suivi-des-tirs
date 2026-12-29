@@ -289,13 +289,15 @@ function deplier(d) {
   const fiche = f => ({ ...f, ...champs(f), to: prog(f.to), tc: prog(f.tc), debut: V(f.debut), fin: V(f.fin), suite: f.suite && fiche(f.suite), avant: avant(f.avant), empreinte: null });
   return { seance: d.seance, fiches: d.fiches.map(fiche) };
 }
-const ecrits = new Map(); let bientot = 0, muet = true;
+/* Rend la main quand tout est sur le disque, y compris ce qui était déjà en train de s'écrire */
+const ecrits = new Map(), enCours = new Set(); let bientot = 0, muet = true;
 function enregistrer() {
-  clearTimeout(bientot); bientot = 0; if (muet) return Promise.resolve(); const P = [];
-  const poser = (nom, t) => { if (ecrits.get(nom) === t) return; ecrits.set(nom, t); P.push(pont.ecrire(nom, t).then(() => { if (E.disque) maj({ disque: false }); }, () => { ecrits.delete(nom); if (!E.disque) maj({ disque: true }); })); };
+  clearTimeout(bientot); bientot = 0; if (muet) return Promise.resolve();
+  const suivre = (p, rate) => { const q = p.then(() => { if (E.disque) maj({ disque: false }); }, () => { rate(); if (!E.disque) maj({ disque: true }); }).then(() => enCours.delete(q)); enCours.add(q); };
+  const poser = (nom, t) => { if (ecrits.get(nom) === t) return; ecrits.set(nom, t); suivre(pont.ecrire(nom, t), () => ecrits.delete(nom)); };
   for (const s of E.seances) poser(`seances/${s.id}.json`, plier(s));
-  for (const nom of [...ecrits.keys()]) { const m = /^seances\/(.+)\.json$/.exec(nom); if (m && !seance(m[1])) { ecrits.delete(nom); P.push(pont.effacer(m[1])); } }
-  const lignes = L => L.map(x => dater(x, x)).join(); poser('ventes.json', `{"v":1,"ventes":[${lignes(E.ventes)}]${Object.entries(E.listes).filter(([, L]) => L.length).map(([k, L]) => `,"${k}":[${lignes(L)}]`).join('')}}`); poser('reglages.json', JSON.stringify({ v: 1, active: E.active, tarif: E.tarif, repris: E.repris.length ? E.repris : undefined })); return Promise.all(P);
+  for (const nom of [...ecrits.keys()]) { const m = /^seances\/(.+)\.json$/.exec(nom); if (m && !seance(m[1])) { ecrits.delete(nom); suivre(pont.effacer(m[1]), () => ecrits.set(nom, '')); } }
+  const lignes = L => L.map(x => dater(x, x)).join(); poser('ventes.json', `{"v":1,"ventes":[${lignes(E.ventes)}]${Object.entries(E.listes).filter(([, L]) => L.length).map(([k, L]) => `,"${k}":[${lignes(L)}]`).join('')}}`); poser('reglages.json', JSON.stringify({ v: 1, active: E.active, tarif: E.tarif, repris: E.repris.length ? E.repris : undefined })); return Promise.all(enCours);
 }
 const sourdine = f => { muet = true; try { f(); } finally { muet = false; } };
 const noter = () => { if (!bientot && !muet) bientot = setTimeout(enregistrer, 350); };

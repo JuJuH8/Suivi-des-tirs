@@ -16,7 +16,7 @@ app.commandLine.appendSwitch('disable-features', 'OptimizationHints,MediaRouter,
 protocol.registerSchemesAsPrivileged([{ scheme: 'stand', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let fen = null, stock = null, societe = null, garde = null, copie = null, lien = null, cle = null, choisie = '', veille = -1, sortie = false; const tels = new Map();
+let fen = null, stock = null, societe = null, garde = null, copie = null, lien = null, cle = null, choisie = '', veille = -1, sortie = ''; const tels = new Map();
 /* Un téléphone peut parler avant que la fenêtre soit prête : ses messages attendent. */
 let prete = false; const retenus = [];
 const dire = (canal, m) => { if (canal === 'tel' && !prete) return void retenus.push(m); if (fen && !fen.isDestroyed()) fen.webContents.send(canal, m); };
@@ -145,7 +145,12 @@ ipcMain.on('versTel', (e, tel, etat) => lien.montrer(String(tel), etat));
 ipcMain.on('reponse', (e, n, r) => { const f = demandes.get(n); if (f) f(r); });
 ipcMain.on('barre', (e, fond, encre) => { if (WINDOWS && fen && /^#[0-9a-f]{6}$/i.test(fond) && /^#[0-9a-f]{6}$/i.test(encre)) fen.setTitleBarOverlay({ color: fond, symbolColor: encre, height: 57 }); });
 ipcMain.on('pret', () => { prete = true; for (const m of retenus.splice(0)) dire('tel', m); });
-ipcMain.on('range', async () => { sortie = true; if (fen && !fen.isDestroyed()) fen.hide(); await Promise.race([garde.faire(), new Promise(r => setTimeout(r, 8000))]); app.quit(); }); // une dernière sauvegarde avant de fermer
+/* Avant de fermer : finir ce qui s'écrit, puis une dernière sauvegarde. Un disque qui ne répond plus ne retient pas l'app plus de huit secondes. */
+async function partir() {
+  if (sortie) return; sortie = 'range'; if (fen && !fen.isDestroyed()) fen.hide();
+  await Promise.race([stock.fini().then(() => garde.faire()), new Promise(r => setTimeout(r, 8000))]).catch(() => {}); sortie = 'prête'; app.quit();
+}
+ipcMain.on('range', partir);
 
 /* ---------- Fenêtre et menus ---------- */
 function menus() {
@@ -165,14 +170,14 @@ function ouvrir() {
   fen.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   fen.webContents.on('will-navigate', (e, u) => { if (!u.startsWith('stand://app/ecran/')) e.preventDefault(); });
   // Avant de fermer, la fenêtre range ce qui n'est pas encore écrit
-  fen.on('close', e => { if (sortie) return; e.preventDefault(); dire('menu', 'ranger'); setTimeout(() => { if (!sortie) { sortie = true; app.quit(); } }, 3000); });
+  fen.on('close', e => { if (sortie === 'prête') return; e.preventDefault(); if (sortie) return; dire('menu', 'ranger'); setTimeout(partir, 3000); });
   fen.on('closed', () => { fen = null; });
   fen.loadURL('stand://app/ecran/index.html');
 }
 
 app.on('session-created', s => { s.setSpellCheckerEnabled(false); if (process.platform !== 'darwin') s.setSpellCheckerDictionaryDownloadURL('stand://rien/'); }); // pas de dictionnaire à télécharger
 app.on('second-instance', () => { if (fen) { if (fen.isMinimized()) fen.restore(); fen.focus(); } });
-app.on('window-all-closed', () => app.quit());
+app.on('window-all-closed', partir);
 app.on('will-quit', async () => { if (lien) lien.fermer(); });
 app.whenReady().then(async () => {
   stock = ouvrirStock(path.join(app.getPath('userData'), 'Donnees')); await fs.mkdir(stock.racine, { recursive: true });
